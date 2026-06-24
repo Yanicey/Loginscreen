@@ -1,0 +1,2344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AN-new-login-screen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 18px;
+    min-height: 100vh;
+    padding: 34px 0 48px;
+    background: radial-gradient(120% 120% at 50% 0%, #f3ede7 0%, #e7ded6 100%);
+  }
+
+  /* ---------------- Slider shell ---------------- */
+  .controls {
+    width: 430px;
+    display: grid;
+    gap: 10px;
+  }
+  .theme-switch {
+    justify-self: center;
+    display: grid;
+    grid-template-columns: repeat(2, 74px);
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid rgba(90,60,45,0.14);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.42);
+    box-shadow: 0 10px 24px -20px rgba(76,35,7,0.36);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .theme-option {
+    height: 28px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(75,50,38,0.58);
+    font: 600 11px/1 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    cursor: pointer;
+    transition: background .22s ease, color .22s ease, box-shadow .22s ease;
+  }
+  .theme-option.active {
+    background: rgba(255,255,255,0.88);
+    color: rgba(67,42,30,0.94);
+    box-shadow: 0 5px 14px -10px rgba(76,35,7,0.42);
+  }
+  .theme-option:focus-visible {
+    outline: 2px solid rgba(150,90,55,0.46);
+    outline-offset: 2px;
+  }
+  .copy-tabs {
+    width: 430px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid rgba(90,60,45,0.16);
+    border-radius: 16px;
+    background: rgba(255,255,255,0.48);
+    box-shadow: 0 10px 26px -18px rgba(76,35,7,0.35);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .copy-tab {
+    height: 34px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: rgba(75,50,38,0.62);
+    font: 600 12px/1 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    cursor: pointer;
+    transition: background .22s ease, color .22s ease, box-shadow .22s ease;
+  }
+  .copy-tab.active {
+    background: rgba(255,255,255,0.86);
+    color: rgba(67,42,30,0.92);
+    box-shadow: 0 5px 14px -10px rgba(76,35,7,0.42);
+  }
+  .copy-tab:focus-visible {
+    outline: 2px solid rgba(150,90,55,0.46);
+    outline-offset: 2px;
+  }
+  .slider { position: relative; }
+  .viewport {
+    width: 430px; height: 552px;
+    border-radius: 30px; overflow: hidden;
+    box-shadow: 0px 28px 54px -8px rgba(76, 35, 7, 0.18);
+  }
+  .track { display: flex; width: 1290px; height: 552px; will-change: transform; }
+  .slide { flex: 0 0 430px; width: 430px; height: 552px; position: relative; }
+  /* Visual slide order: Automate what works -> Decide with clarity -> Signal to insight */
+  #slide2 { order: 1; }
+  #slide3 { order: 2; }
+  #slide1 { order: 3; }
+
+  /* Nav arrows */
+  .nav {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid rgba(60,40,30,0.18);
+    background: rgba(255,255,255,0.7);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    color: #6b4a35; font-size: 17px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; user-select: none;
+    transition: background .2s ease, transform .15s ease, opacity .2s ease;
+    box-shadow: 0 6px 16px -6px rgba(76,35,7,0.25);
+  }
+  .nav:hover { background: rgba(255,255,255,0.95); }
+  .nav:active { transform: translateY(-50%) scale(0.94); }
+  .nav.prev { left: -58px; }
+  .nav.next { right: -58px; }
+
+  /* Dots */
+  .dots {
+    position: absolute; left: 0; right: 0; bottom: -34px;
+    display: flex; gap: 8px; justify-content: center;
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: rgba(90,60,45,0.28); cursor: pointer;
+    transition: background .25s ease, width .25s ease;
+  }
+  .dot.active { width: 20px; border-radius: 4px; background: rgba(150,90,55,0.85); }
+
+  /* ---------------- Shared stage ---------------- */
+  .stage {
+    position: relative; width: 430px; height: 552px;
+    border: 1px solid rgba(255, 240, 215, 0.14);
+    background: linear-gradient(to bottom, #2c1d17 0%, #805036 45%, #f4a15f 100%);
+    overflow: hidden;
+  }
+  .bg-atmosphere {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(238px 306px at 220px 86px,
+      rgba(255,176,105,0.55) 0%, rgba(180,102,53,0.20) 55%, rgba(31,21,18,0) 100%);
+  }
+  .bg-vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(18,15,16,0.78) 0%, rgba(64,38,28,0.16) 58%, rgba(255,172,98,0.10) 100%);
+  }
+  .bg-mask {
+    position: absolute; left: -60px; top: 0.19px; width: 528px; height: 573.813px;
+    pointer-events: none; display: none; background-repeat: no-repeat; background-size: 100% 100%;
+  }
+  .starfield { position: absolute; pointer-events: none; }
+  .starfield svg { width: 100%; height: 100%; display: block; }
+
+  /* ===================================================================
+   * FRAME 1 — Signal to insight
+   * =================================================================== */
+  .f1-star { left: 2px; top: 1px; width: 425.75px; height: 541.75px; }
+  .f1-title {
+    position: absolute; left: 54px; top: 143px; width: 320px; height: 44px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-weight: 600; font-size: 24px; line-height: 28px; color: rgba(255,247,237,0.95);
+  }
+  .f1-cue {
+    position: absolute; left: 69px; top: 182px; width: 290px; height: 22px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-weight: 500; font-size: 10px; line-height: 12px; color: rgba(255,246,232,0.46);
+  }
+  .f1-card {
+    position: absolute; left: 69px; top: 215px; width: 290px; height: 234px;
+    border-radius: 21px; border: 1px solid rgba(255,245,229,0.34);
+    background: rgba(219,231,240,0.24);
+    box-shadow: 0px 24px 38px -12px rgba(27,9,0,0.24), inset 0px 1px 2px 0px rgba(255,255,255,0.14);
+    -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); pointer-events: none;
+  }
+  .f1-micro-label {
+    position: absolute; left: 89px; top: 231px; width: 150px; height: 14px;
+    display: flex; align-items: center;
+    font-weight: 700; font-size: 9px; line-height: 11px; color: rgba(242,247,255,0.5);
+  }
+  .f1-metric {
+    position: absolute; left: 89px; top: 244px; width: 108px; height: 34px;
+    display: flex; align-items: center;
+    font-weight: 600; font-size: 20px; line-height: 33px; color: rgba(249,251,255,0.96);
+  }
+  .f1-july {
+    position: absolute; left: 101px; top: 279px; width: 70px; height: 18px;
+    display: flex; align-items: center;
+    font-weight: 500; font-size: 12px; line-height: 14px; color: rgba(249,251,255,0.84);
+  }
+  .f1-july-bullet { position: absolute; left: 92px; top: 285px; width: 6px; height: 6px; }
+  .f1-july-bullet svg { width: 100%; height: 100%; display: block; }
+  .f1-chart-fill {
+    position: absolute; left: 95px; top: 301px; width: 244px; height: 114px;
+    background: linear-gradient(to bottom, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.03) 100%);
+  }
+  .f1-secondary-line { position: absolute; left: 95px; top: 314px; width: 244px; height: 75px; overflow: visible; }
+  .f1-main-line { position: absolute; left: 96px; top: 301px; width: 243px; height: 95px; overflow: visible; }
+  .f1-axis {
+    position: absolute; width: 32px; height: 14px; transform: translateX(-50%);
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-weight: 700; font-size: 10px; line-height: 12px; color: rgba(247,251,255,0.58);
+  }
+  .f1-axis-01 { left: 103px; top: 415px; } .f1-axis-07 { left: 161px; top: 416px; }
+  .f1-axis-14 { left: 215px; top: 416px; } .f1-axis-21 { left: 273px; top: 416px; }
+  .f1-axis-28 { left: 335px; top: 417px; }
+  .f1-icon-holder {
+    position: absolute; left: 316px; top: 231px; width: 24px; height: 24px;
+    border-radius: 8px; background: rgba(238,248,255,0.12); border: 1px solid rgba(255,255,255,0.34);
+  }
+  .f1-wand { position: absolute; left: 320px; top: 235px; width: 16px; height: 16px; }
+  .f1-wand svg { width: 100%; height: 100%; display: block; }
+
+  /* ===================================================================
+   * FRAME 2 — Automate what works
+   * =================================================================== */
+  .f2-star { left: -1px; top: 1px; width: 430.35px; height: 549.75px; }
+  .f2-title {
+    position: absolute; left: 53px; top: 146px; width: 320px; height: 44px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-weight: 600; font-size: 24px; line-height: 28px; color: rgba(255,247,237,0.95);
+  }
+  .f2-cue {
+    position: absolute; left: 69px; top: 183px; width: 290px; height: 22px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-weight: 500; font-size: 10px; line-height: 12px; color: rgba(255,246,232,0.46);
+  }
+  /* Vector 1 path container */
+  .f2-path { position: absolute; left: 0; top: 315.82px; width: 431px; height: 62.18px; overflow: visible; }
+  .f2-path svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+  /* Automation nodes (white dot + soft glow), exact 10px boxes */
+  .f2-node {
+    position: absolute; width: 10px; height: 10px; border-radius: 50%;
+    background: rgba(248,251,255,0.94);
+    box-shadow: 0 0 6px 1px rgba(255,255,255,0.42);
+  }
+  .f2-node.brand    { left: 69px;  top: 325px; }
+  .f2-node.market   { left: 142px; top: 367px; }
+  .f2-node.campaign { left: 270px; top: 311px; }
+  .f2-node.analysis { left: 346px; top: 346px; }
+
+  /* Cards */
+  .f2-card {
+    position: absolute; display: flex; flex-direction: column; gap: 5px; align-items: flex-start;
+    padding: 8px 9px 12px 12px; border-radius: 14px;
+    background: rgba(232,240,248,0.17); border: 1px solid rgba(255,255,255,0.24);
+    filter: drop-shadow(0px 12px 12px rgba(27,9,0,0.16));
+  }
+  .f2-card .row { display: flex; gap: 2px; align-items: center; height: 9px; }
+  .f2-card .note-bullet { width: 4.5px; height: 4.5px; flex: none; }
+  .f2-card .note-bullet svg { width: 100%; height: 100%; display: block; }
+  .f2-card .label {
+    font-weight: 700; font-size: 8.5px; line-height: 10px; color: rgba(248,251,255,0.42);
+    display: flex; align-items: center; height: 12px;
+  }
+
+  .f2-card.brand { left: 58px; top: 265px; }
+  .f2-brand-pills { display: flex; gap: 5px; align-items: flex-start; width: 86px; }
+  .f2-brand-pills span { height: 6px; border-radius: 20px; background: #e0e0e0; flex: none; }
+  .f2-brand-bar { height: 6px; width: 86px; border-radius: 20px; background: rgba(217,217,217,0.8); }
+
+  .f2-card.market { left: 101px; top: 382px; width: 116px; }
+  .f2-market-bar { height: 6px; border-radius: 20px; background: rgba(224,224,224,0.8); }
+
+  .f2-card.campaign { left: 236px; top: 219px; width: 76px; }
+  .f2-campaign-block { position: relative; height: 50px; width: 53px; }
+  .f2-campaign-block .rect { position: absolute; inset: 0; border-radius: 10px; background: rgba(224,224,224,0.3); }
+  .f2-campaign-block .pill { position: absolute; left: 7px; top: 30px; width: 40px; height: 13px; border-radius: 20px; background: #d9d9d9; }
+
+  .f2-card.analysis { left: 308px; top: 364px; width: 76px; }
+  .f2-analysis-block { position: relative; height: 50px; width: 53px; }
+  .f2-analysis-block .rect { position: absolute; inset: 0; border-radius: 10px; background: rgba(224,224,224,0.2); }
+  .f2-analysis-bars { position: absolute; left: 7px; top: 7px; display: flex; gap: 4px; align-items: flex-end; }
+  .f2-analysis-bars span { width: 7px; border-radius: 20px; background: #d9d9d9; flex: none; }
+
+  /* ===================================================================
+   * FRAME 3 — Decide with clarity
+   * =================================================================== */
+  .f3-star { left: 6px; top: 8px; width: 418.35px; height: 542.35px; }
+  .f3-title {
+    position: absolute; left: 54px; top: 147px; width: 320px; height: 44px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-weight: 600; font-size: 24px; line-height: 28px; color: rgba(255,247,237,0.95);
+  }
+  .f3-cue {
+    position: absolute; left: 69px; top: 183px; width: 290px; height: 22px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-weight: 500; font-size: 10px; line-height: 12px; color: rgba(255,246,232,0.46);
+  }
+  .f1-cue,
+  .f2-cue,
+  .f3-cue {
+    line-height: 11px;
+    padding: 0 4px;
+    white-space: normal;
+  }
+  /* Ambient glass dot grid — sits behind the square structure */
+  .f3-grid { position: absolute; left: 44px; top: 212px; width: 343px; height: 231px; pointer-events: none; }
+  .f3-grid svg { width: 100%; height: 100%; display: block; }
+
+  /* The seven glass square blocks (exact bounding boxes; uniform 15px radius
+     makes the two -90deg-rotated cards visually identical to plain boxes) */
+  .f3-sq {
+    position: absolute; border: 1px solid rgba(255,245,229,0.4); border-radius: 15px;
+    box-shadow: 0px 24px 38px -12px rgba(27,9,0,0.24), inset 0px 1px 2px 0px rgba(255,255,255,0.14);
+    pointer-events: none;
+  }
+  .f3-c1 { left: 94px;  top: 399px; width: 65px;  height: 38px;  background: rgba(125,171,205,0.24); }
+  .f3-c2 { left: 94px;  top: 317px; width: 64px;  height: 78px;  background: rgba(207,223,235,0.45); }
+  .f3-c3 { left: 294px; top: 220px; width: 46px;  height: 166px; background: rgba(177,186,193,0.24); }
+  .f3-c4 { left: 226px; top: 389px; width: 114px; height: 47px;  background: rgba(219,231,240,0.24); }
+  .f3-c5 { left: 164px; top: 317px; width: 58px;  height: 120px; background: rgba(255,255,255,0.24); }
+  .f3-c6 { left: 226px; top: 219px; width: 64px;  height: 117px; background: rgba(207,223,235,0.45); }
+  .f3-c7 { left: 94px;  top: 220px; width: 128px; height: 93px;  background: rgba(177,186,193,0.24); }
+
+  .f3-connector {
+    position: absolute;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(255,247,237,0.18), rgba(255,247,237,0.66));
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(255,206,150,0.14);
+    transform-origin: left center;
+  }
+  .f3-connector.v {
+    width: 1px;
+    background: linear-gradient(180deg, rgba(255,247,237,0.18), rgba(255,247,237,0.62));
+    transform-origin: center top;
+  }
+  .f3-l1 { left: 221px; top: 271px; width: 6px; height: 1px; }
+  .f3-l2 { left: 222px; top: 365px; width: 14px; height: 1px; }
+  .f3-l3 { left: 222px; top: 411px; width: 4px; height: 1px; }
+  .f3-l4 { left: 290px; top: 271px; width: 4px; height: 1px; }
+  .f3-l5 { left: 278px; top: 365px; width: 16px; height: 1px; }
+  .f3-l6 { left: 159px; top: 418px; width: 6px; height: 1px; }
+  .f3-l7 { left: 158px; top: 363px; width: 6px; height: 1px; }
+  .f3-v1 { left: 192px; top: 312px; height: 6px; }
+  .f3-v2 { left: 127px; top: 312px; height: 6px; }
+  .f3-v3 { left: 126px; top: 394px; height: 6px; }
+  .f3-v4 { left: 257px; top: 336px; height: 5px; }
+  .f3-v5 { left: 317px; top: 386px; height: 3px; }
+  .f3-v6 { left: 257px; top: 384px; height: 5px; }
+
+  /* The center dot — final clarity point (on top of everything) */
+  .f3-dot {
+    position: absolute; left: 235px; top: 340px; width: 43px; height: 43px; border-radius: 50%;
+    background: rgba(248,251,255,0.94); box-shadow: 0 0 12px 2px rgba(255,255,255,0.42);
+    pointer-events: none;
+  }
+
+
+  :root {
+    --bg-gray-50: #f8f9fc;
+    --dark-grey: #242833;
+    --dark-grey-hover: #1d212b;
+    --text-default: var(--dark-grey);
+    --text-muted: #5f6b89;
+    --an-border: #dde2f0;
+    --gray-300: #d1d5db;
+  }
+
+  * { box-sizing: border-box; }
+
+  html,
+  body {
+    min-height: 100%;
+    margin: 0;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--text-default);
+    background: var(--bg-gray-50);
+  }
+
+  body {
+    display: block;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .page {
+    display: flex;
+    min-height: 100dvh;
+    width: 100%;
+    background: var(--bg-gray-50);
+  }
+
+  .left {
+    flex: 1;
+    min-width: 430px;
+    display: flex;
+    flex-direction: column;
+    padding: 28px 32px;
+    position: relative;
+    background: #fff;
+  }
+
+  .logo {
+    display: flex;
+    justify-content: center;
+    line-height: 0;
+    margin-bottom: 12px;
+  }
+
+  .form-wrap {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    width: 100%;
+    max-width: 384px;
+  }
+
+  .title {
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: 700;
+    color: var(--text-default);
+    text-align: center;
+    margin: 0 0 20px;
+  }
+
+  .auth-subtitle {
+    max-width: 330px;
+    margin: -8px auto 20px;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.55;
+    text-align: center;
+  }
+
+  .auth-subtitle[hidden],
+  .auth-form[hidden] {
+    display: none;
+  }
+
+  .field[hidden],
+  .btn-primary[hidden],
+  .reset-confirmation[hidden] {
+    display: none;
+  }
+
+  .left[data-auth-mode="signup"] .form-wrap {
+    position: static;
+    transform: none;
+    margin: auto;
+  }
+
+  .left[data-auth-mode="signup"] .title {
+    margin-bottom: 14px;
+  }
+
+  .field {
+    position: relative;
+    margin-bottom: 16px;
+  }
+
+  .field input {
+    width: 100%;
+    height: 40px;
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text-default);
+    background: #fff;
+    border: 1px solid var(--an-border);
+    border-radius: 6px;
+    box-shadow: 0 1px 2px rgba(24,30,46,0.03);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .field input::placeholder { color: var(--text-muted); }
+
+  .field input:focus {
+    border-color: var(--dark-grey);
+    box-shadow: 0 0 0 2px rgba(36,40,51,0.12);
+  }
+
+  .field input[data-has-toggle="true"] { padding-right: 44px; }
+
+  .signup-form .field {
+    margin-bottom: 12px;
+  }
+
+  .forgot-form .field {
+    margin-bottom: 18px;
+  }
+
+  .eye {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    color: var(--text-muted);
+  }
+
+  .login-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 4px 0 24px;
+  }
+
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+
+  .switch input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .remember-track {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    background: var(--gray-300);
+    border-radius: 9999px;
+    transition: background 0.15s ease;
+    flex: 0 0 auto;
+  }
+
+  .remember-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.15s ease;
+  }
+
+  .switch input:checked + .remember-track { background: var(--dark-grey); }
+  .switch input:checked + .remember-track::after { transform: translateX(20px); }
+
+  .switch-label {
+    font-size: 14px;
+    color: var(--text-default);
+  }
+
+  .forgot {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--dark-grey);
+    text-decoration: none;
+  }
+
+  .forgot:hover { text-decoration: underline; }
+
+  .btn-primary {
+    width: 100%;
+    height: 40px;
+    background: var(--dark-grey);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+
+  .btn-primary:hover { background: var(--dark-grey-hover); }
+  .btn-primary:active { transform: scale(0.98) translateY(1px); }
+
+  .signup {
+    text-align: center;
+    font-size: 14px;
+    color: var(--text-muted);
+    margin: 16px 0;
+  }
+
+  .signup a {
+    color: var(--dark-grey);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .signup a:hover { text-decoration: underline; }
+
+  .terms {
+    margin: 2px 0 18px;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.55;
+    text-align: left;
+  }
+
+  .terms a {
+    color: var(--dark-grey);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .terms a:hover { text-decoration: underline; }
+
+  .reset-confirmation {
+    margin: 0 0 18px;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.55;
+    text-align: center;
+  }
+
+  .btn-google {
+    width: 100%;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #fff;
+    color: var(--text-default);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    border: 1px solid var(--an-border);
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(24,30,46,0.03);
+    transition: background 0.2s ease;
+  }
+
+  .btn-google:hover { background: #f2f4fb; }
+
+  .right {
+    flex: 1.1;
+    min-width: 520px;
+    min-height: 100dvh;
+    position: relative;
+    overflow: hidden;
+    border-radius: 0;
+    background: #fff;
+  }
+
+  .right .slider {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .right .viewport {
+    width: 100%;
+    height: 100%;
+    border-radius: 30px;
+    overflow: hidden;
+    background: linear-gradient(to bottom, #2c1d17 0%, #805036 45%, #f4a15f 100%);
+    box-shadow: none !important;
+    filter: none;
+  }
+
+  .right .track {
+    width: 100%;
+    height: 100%;
+  }
+
+  .right .slide {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+  }
+
+  .right .stage {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: linear-gradient(to bottom, #2c1d17 0%, #805036 45%, #f4a15f 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 240, 215, 0.14);
+  }
+
+  .right .stage > .bg-atmosphere,
+  .right .stage > .bg-vignette,
+  .right .stage > .bg-mask {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .right .stage > .starfield {
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) scale(var(--stage-bg-cover-scale, 1));
+    transform-origin: center;
+  }
+
+  .right .stage-content {
+    position: absolute;
+    left: 50%;
+    top: var(--stage-content-top, 140px);
+    width: min(86%, 760px);
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--stage-content-gap, clamp(24px, 4vh, 56px));
+    z-index: 2;
+  }
+
+  .right .stage-text {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .right .stage-text .f1-title,
+  .right .stage-text .f2-title,
+  .right .stage-text .f3-title {
+    position: static;
+    width: min(680px, 100%);
+    height: auto;
+    min-height: 0;
+    font-size: clamp(30px, 3.15vw, 52px);
+    line-height: 1.05;
+    letter-spacing: 0;
+    white-space: normal;
+  }
+
+  .right .stage-text .f1-cue,
+  .right .stage-text .f2-cue,
+  .right .stage-text .f3-cue {
+    position: static;
+    width: min(560px, 82%);
+    height: auto;
+    min-height: 0;
+    margin-top: clamp(8px, 1.2vh, 14px);
+    padding: 0;
+    font-size: clamp(13px, 1.05vw, 17px);
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  .right .stage-visual {
+    position: relative;
+    width: calc(430px * var(--stage-visual-scale, 1));
+    height: calc(270px * var(--stage-visual-scale, 1));
+    flex: 0 0 auto;
+  }
+
+  .right .stage-visual-canvas {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 430px;
+    height: 552px;
+    transform: translateX(-50%) translateY(-205px) scale(var(--stage-visual-scale, 1));
+    transform-origin: top center;
+  }
+
+  @media (max-height: 760px) {
+    .right .stage-text .f1-title,
+    .right .stage-text .f2-title,
+    .right .stage-text .f3-title {
+      font-size: clamp(26px, 2.7vw, 42px);
+    }
+
+    .right .stage-text .f1-cue,
+    .right .stage-text .f2-cue,
+    .right .stage-text .f3-cue {
+      font-size: clamp(12px, 0.95vw, 15px);
+    }
+  }
+
+  .right .f2-title {
+    left: 55px;
+    top: 148px;
+  }
+
+  .right .f2-cue {
+    left: 70px;
+    top: 184px;
+  }
+
+  .right .f2-path {
+    z-index: 1;
+  }
+
+  .right .f2-card {
+    z-index: 2;
+    border: 0;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.24);
+  }
+
+  .right .f2-node {
+    z-index: 3;
+  }
+
+  .right .f3-l1 { left: 220px; top: 270px; }
+  .right .f3-l2 { left: 221px; top: 364px; }
+  .right .f3-l3 { left: 221px; top: 410px; }
+  .right .f3-l4 { left: 289px; top: 270px; }
+  .right .f3-l5 { left: 277px; top: 364px; }
+  .right .f3-l6 { left: 158px; top: 417px; }
+  .right .f3-l7 { left: 157px; top: 362px; }
+  .right .f3-v1 { left: 191px; top: 311px; }
+  .right .f3-v2 { left: 126px; top: 311px; }
+  .right .f3-v3 { left: 125px; top: 393px; }
+  .right .f3-v4 { left: 256px; top: 335px; }
+  .right .f3-v5 { left: 316px; top: 385px; }
+  .right .f3-v6 { left: 256px; top: 383px; }
+
+  .right .nav {
+    display: none !important;
+  }
+
+  .right .dots {
+    bottom: clamp(20px, 4vh, 40px);
+    z-index: 4;
+  }
+
+  .right .dot {
+    background: rgba(255,247,232,0.28);
+  }
+
+  .right .dot.active {
+    background: rgba(255,247,232,0.88);
+  }
+
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    .page {
+      display: block;
+      min-height: auto;
+    }
+    .left {
+      min-width: 0;
+      min-height: 620px;
+      padding: 78px 34px 38px;
+    }
+    .form-wrap {
+      position: static;
+      transform: none;
+      margin: auto;
+    }
+    .right {
+      display: none;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="page">
+    <section class="left" data-auth-mode="login">
+      <div class="form-wrap">
+        <a href="/" class="logo" aria-label="AtlasNova home">
+          <svg width="44" height="38" viewBox="0 0 49 49" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M44.3161 45.8508C44.7082 45.9778 45.0987 46.1084 45.4876 46.2426L24.182 2.24219L2.87695 46.2416C3.24029 46.1162 3.60509 45.9941 3.9713 45.875C6.53484 45.0415 9.16798 44.3622 11.8598 43.8482L24.1829 18.3984L36.5064 43.849C39.1706 44.358 41.7774 45.0288 44.3161 45.8508ZM30.8857 43.0275L24.1817 29.0742L17.4777 43.0273C19.6815 42.8026 21.9177 42.6875 24.1808 42.6875C26.4445 42.6875 28.6814 42.8027 30.8857 43.0275Z" fill="#FF4405" />
+          </svg>
+        </a>
+        <h1 class="title">Welcome back</h1>
+        <p class="auth-subtitle" hidden>Engage with experts that know your business.</p>
+
+        <form id="login-form" class="auth-form login-form" novalidate>
+          <div class="field">
+            <input type="email" id="email" placeholder="Enter your email" autocomplete="email" />
+          </div>
+
+          <div class="field">
+            <input type="password" id="login-password" placeholder="Password" autocomplete="current-password" data-has-toggle="true" />
+            <button type="button" class="eye" data-password-toggle="login-password" aria-label="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+
+        <div class="login-row">
+            <label class="switch">
+              <input type="checkbox" id="remember" checked />
+              <span class="remember-track"></span>
+              <span class="switch-label">Remember me</span>
+            </label>
+            <a href="/forgot_password" class="forgot" id="show-forgot">Forgot password?</a>
+          </div>
+
+          <button type="submit" class="btn-primary">Sign In</button>
+
+          <p class="signup">Don't have an account? <a href="/signup" id="show-signup">Create account</a></p>
+
+          <button type="button" class="btn-google">
+            Sign in with Google
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M22.5 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.8 3.2-7.9z" />
+              <path fill="#34A853" d="M12 23c2.9 0 5.4-1 7.2-2.6l-3.6-2.7c-1 .7-2.3 1.1-3.6 1.1-2.8 0-5.1-1.9-6-4.4H2.3v2.8A11 11 0 0 0 12 23z" />
+              <path fill="#FBBC05" d="M6 14.4a6.6 6.6 0 0 1 0-4.2V7.4H2.3a11 11 0 0 0 0 9.8z" />
+              <path fill="#EA4335" d="M12 5.4c1.6 0 3 .5 4.1 1.6l3.1-3.1A11 11 0 0 0 2.3 7.4L6 10.2c.9-2.6 3.2-4.5 6-4.5z" />
+            </svg>
+          </button>
+        </form>
+
+        <form id="signup-form" class="auth-form signup-form" hidden novalidate>
+          <div class="field">
+            <input type="text" id="first-name" placeholder="First name" autocomplete="given-name" />
+          </div>
+
+          <div class="field">
+            <input type="text" id="last-name" placeholder="Last name" autocomplete="family-name" />
+          </div>
+
+          <div class="field">
+            <input type="email" id="signup-email" placeholder="Enter your email" autocomplete="email" />
+          </div>
+
+          <div class="field">
+            <input type="password" id="signup-password" placeholder="Password" autocomplete="new-password" data-has-toggle="true" />
+            <button type="button" class="eye" data-password-toggle="signup-password" aria-label="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="field">
+            <input type="password" id="confirm-password" placeholder="Confirm your password" autocomplete="new-password" data-has-toggle="true" />
+            <button type="button" class="eye" data-password-toggle="confirm-password" aria-label="Show password">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="field">
+            <input type="text" id="invitation-code" placeholder="Enter your invitation code" autocomplete="off" />
+          </div>
+
+          <p class="terms">By creating an account you agree to our <a href="terms.html">Terms of Service</a> and <a href="privacy.html">Privacy Policy</a></p>
+
+          <button type="submit" class="btn-primary">Sign Up</button>
+
+          <p class="signup">Already have an account? <a href="/login" id="show-login">Sign In</a></p>
+        </form>
+
+        <form id="forgot-form" class="auth-form forgot-form" hidden novalidate>
+          <div class="field" id="reset-email-field">
+            <input type="email" id="reset-email" placeholder="Enter your email" autocomplete="email" />
+          </div>
+
+          <p class="reset-confirmation" id="reset-confirmation" hidden>You can return to Sign In after checking your inbox.</p>
+
+          <button type="submit" class="btn-primary" id="send-reset-link">Send reset link</button>
+
+          <p class="signup">Remember your password? <a href="/login" id="show-login-from-forgot">Sign In</a></p>
+        </form>
+      </div>
+    </section>
+
+    <section class="right" aria-label="AtlasNova product story">
+      <div class="slider">
+          <div class="viewport">
+            <div class="track" id="track">
+      
+              <!-- ================= SLIDE 1 ================= -->
+              <div class="slide" id="slide1">
+                <div class="stage">
+                  <div class="bg-atmosphere"></div>
+                  <div class="bg-vignette"></div>
+                  <div class="bg-mask"></div>
+                  <div class="starfield f1-star"><svg preserveAspectRatio="none" width="100%" height="100%" overflow="visible" style="display: block;" viewBox="0 0 425.75 541.75" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g id="star / editable particle">
+      <circle id="star / editable particle_2" cx="51.675" cy="539.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.455936"/>
+      <circle id="star / editable particle_3" cx="401.375" cy="392.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.286752"/>
+      <circle id="star / editable particle_4" cx="136.675" cy="254.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.494137"/>
+      <circle id="star / editable particle_5" cx="234.1" cy="536.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.545438"/>
+      <circle id="star / editable particle_6" cx="24.375" cy="215.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.585786"/>
+      <circle id="star / editable particle_7" cx="132.1" cy="476.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.36081"/>
+      <circle id="star / editable particle_8" cx="261.675" cy="64.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.481881"/>
+      <circle id="star / editable particle_9" cx="385.1" cy="227.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.304333"/>
+      <circle id="star / editable particle_10" cx="126.375" cy="529.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.3949"/>
+      <circle id="star / editable particle_11" cx="148.375" cy="476.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_12" cx="131.375" cy="83.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.199007"/>
+      <circle id="star / editable particle_13" cx="370.375" cy="523.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_14" cx="283.375" cy="312.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.388904"/>
+      <circle id="star / editable particle_15" cx="314.375" cy="1.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.243167"/>
+      <circle id="star / editable particle_16" cx="288.375" cy="359.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.271871"/>
+      <circle id="star / editable particle_17" cx="260.1" cy="11.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.30897"/>
+      <circle id="star / editable particle_18" cx="200.375" cy="359.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_19" cx="125.675" cy="82.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.395268"/>
+      <circle id="star / editable particle_20" cx="204.375" cy="270.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_21" cx="208.1" cy="19.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.265045"/>
+      <circle id="star / editable particle_22" cx="28.375" cy="243.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.362394"/>
+      <circle id="star / editable particle_23" cx="117.375" cy="503.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_24" cx="117.375" cy="365.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.428269"/>
+      <circle id="star / editable particle_25" cx="185.1" cy="362.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.449523"/>
+      <circle id="star / editable particle_26" cx="271.375" cy="98.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_27" cx="89.375" cy="181.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.408359"/>
+      <circle id="star / editable particle_28" cx="9.675" cy="437.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.395321"/>
+      <circle id="star / editable particle_29" cx="301.375" cy="328.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.318532"/>
+      <circle id="star / editable particle_30" cx="1.375" cy="499.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.22491"/>
+      <circle id="star / editable particle_31" cx="234.375" cy="384.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.192679"/>
+      <circle id="star / editable particle_32" cx="203.675" cy="361.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_33" cx="16.375" cy="120.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.232864"/>
+      <circle id="star / editable particle_34" cx="43.675" cy="403.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.475133"/>
+      <circle id="star / editable particle_35" cx="62.375" cy="27.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_36" cx="30.375" cy="535.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.265384"/>
+      <circle id="star / editable particle_37" cx="190.675" cy="11.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.388755"/>
+      <circle id="star / editable particle_38" cx="346.675" cy="139.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.575553"/>
+      <circle id="star / editable particle_39" cx="23.375" cy="28.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.280378"/>
+      <circle id="star / editable particle_40" cx="96.375" cy="19.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_41" cx="263.675" cy="112.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.242083"/>
+      <circle id="star / editable particle_42" cx="263.675" cy="472.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.497736"/>
+      <circle id="star / editable particle_43" cx="154.675" cy="15.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.549464"/>
+      <circle id="star / editable particle_44" cx="402.375" cy="33.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.207108"/>
+      <circle id="star / editable particle_45" cx="7.375" cy="207.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.53036"/>
+      <circle id="star / editable particle_46" cx="41.675" cy="458.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.419654"/>
+      <circle id="star / editable particle_47" cx="135.375" cy="537.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.387784"/>
+      <circle id="star / editable particle_48" cx="148.375" cy="383.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.256687"/>
+      <circle id="star / editable particle_49" cx="170.1" cy="522.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.379982"/>
+      <circle id="star / editable particle_50" cx="348.375" cy="477.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.29341"/>
+      <circle id="star / editable particle_51" cx="385.375" cy="365.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.259428"/>
+      <circle id="star / editable particle_52" cx="418.375" cy="131.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.423675"/>
+      <circle id="star / editable particle_53" cx="210.675" cy="121.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.241857"/>
+      <circle id="star / editable particle_54" cx="89.375" cy="10.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.538334"/>
+      <circle id="star / editable particle_55" cx="378.675" cy="180.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.409933"/>
+      <circle id="star / editable particle_56" cx="351.375" cy="217.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.230566"/>
+      <circle id="star / editable particle_57" cx="416.1" cy="425.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.400475"/>
+      <circle id="star / editable particle_58" cx="206.375" cy="276.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.281833"/>
+      <circle id="star / editable particle_59" cx="381.375" cy="221.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.273089"/>
+      <circle id="star / editable particle_60" cx="318.675" cy="247.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_61" cx="198.375" cy="154.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.284486"/>
+      <circle id="star / editable particle_62" cx="64.675" cy="61.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_63" cx="124.375" cy="58.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.528466"/>
+      <circle id="star / editable particle_64" cx="207.375" cy="113.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.364684"/>
+      <circle id="star / editable particle_65" cx="70.675" cy="156.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_66" cx="115.375" cy="366.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.260163"/>
+      <circle id="star / editable particle_67" cx="266.375" cy="154.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_68" cx="45.675" cy="252.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.382318"/>
+      <circle id="star / editable particle_69" cx="131.375" cy="294.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_70" cx="228.675" cy="122.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_71" cx="15.375" cy="204.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.202716"/>
+      <circle id="star / editable particle_72" cx="258.1" cy="69.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.204796"/>
+      <circle id="star / editable particle_73" cx="187.675" cy="165.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.207242"/>
+      <circle id="star / editable particle_74" cx="83.675" cy="219.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.578032"/>
+      <circle id="star / editable particle_75" cx="278.375" cy="231.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.237864"/>
+      <circle id="star / editable particle_76" cx="278.375" cy="260.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.207982"/>
+      <circle id="star / editable particle_77" cx="106.375" cy="439.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.254125"/>
+      <circle id="star / editable particle_78" cx="117.375" cy="483.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.34262"/>
+      <circle id="star / editable particle_79" cx="170.375" cy="371.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.595454"/>
+      <circle id="star / editable particle_80" cx="360.375" cy="323.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.441221"/>
+      <circle id="star / editable particle_81" cx="8.375" cy="464.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.427514"/>
+      <circle id="star / editable particle_82" cx="268.675" cy="0.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.36245"/>
+      <circle id="star / editable particle_83" cx="214.675" cy="456.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.58791"/>
+      <circle id="star / editable particle_84" cx="221.375" cy="27.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.336612"/>
+      <circle id="star / editable particle_85" cx="224.675" cy="199.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.404399"/>
+      <circle id="star / editable particle_86" cx="370.375" cy="397.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.181767"/>
+      <circle id="star / editable particle_87" cx="203.675" cy="458.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_88" cx="209.675" cy="206.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.550109"/>
+      <circle id="star / editable particle_89" cx="232.375" cy="537.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.547171"/>
+      <circle id="star / editable particle_90" cx="177.675" cy="518.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.591209"/>
+      <circle id="star / editable particle_91" cx="146.375" cy="409.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.360589"/>
+      <circle id="star / editable particle_92" cx="384.675" cy="311.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.480342"/>
+      <circle id="star / editable particle_93" cx="344.675" cy="493.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.289823"/>
+      <circle id="star / editable particle_94" cx="8.675" cy="303.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.271569"/>
+      <circle id="star / editable particle_95" cx="381.375" cy="7.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.575185"/>
+      <circle id="star / editable particle_96" cx="262.375" cy="507.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.574666"/>
+      <circle id="star / editable particle_97" cx="213.1" cy="335.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.313596"/>
+      <circle id="star / editable particle_98" cx="225.375" cy="432.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.44303"/>
+      <circle id="star / editable particle_99" cx="64.375" cy="414.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.563046"/>
+      <circle id="star / editable particle_100" cx="287.1" cy="396.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.400031"/>
+      <circle id="star / editable particle_101" cx="136.375" cy="225.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.465041"/>
+      <circle id="star / editable particle_102" cx="345.1" cy="474.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.2712"/>
+      <circle id="star / editable particle_103" cx="113.675" cy="487.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.480811"/>
+      <circle id="star / editable particle_104" cx="370.375" cy="331.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.397364"/>
+      <circle id="star / editable particle_105" cx="207.375" cy="422.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.336437"/>
+      <circle id="star / editable particle_106" cx="115.1" cy="385.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.526488"/>
+      <circle id="star / editable particle_107" cx="8.375" cy="95.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.194538"/>
+      <circle id="star / editable particle_108" cx="51.375" cy="55.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_109" cx="146.675" cy="129.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.245613"/>
+      <circle id="star / editable particle_110" cx="7.375" cy="464.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.390732"/>
+      <circle id="star / editable particle_111" cx="418.375" cy="541.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.211597"/>
+      <circle id="star / editable particle_112" cx="129.375" cy="213.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.281277"/>
+      <circle id="star / editable particle_113" cx="33.675" cy="310.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.258317"/>
+      <circle id="star / editable particle_114" cx="43.675" cy="144.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.191479"/>
+      <circle id="star / editable particle_115" cx="68.1" cy="279.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.56816"/>
+      <circle id="star / editable particle_116" cx="130.675" cy="168.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.223625"/>
+      <circle id="star / editable particle_117" cx="7.375" cy="69.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.392559"/>
+      <circle id="star / editable particle_118" cx="0.375" cy="263.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.402013"/>
+      <circle id="star / editable particle_119" cx="4.375" cy="188.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.44099"/>
+      <circle id="star / editable particle_120" cx="379.675" cy="448.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.562684"/>
+      <circle id="star / editable particle_121" cx="365.375" cy="341.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.295727"/>
+      <circle id="star / editable particle_122" cx="425.375" cy="285.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.20868"/>
+      <circle id="star / editable particle_123" cx="266.375" cy="209.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.585517"/>
+      <circle id="star / editable particle_124" cx="327.675" cy="164.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.590711"/>
+      <circle id="star / editable particle_125" cx="180.675" cy="399.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.572132"/>
+      <circle id="star / editable particle_126" cx="408.675" cy="149.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.250507"/>
+      <circle id="star / editable particle_127" cx="83.1" cy="328.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.554135"/>
+      <circle id="star / editable particle_128" cx="0.375" cy="126.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.514607"/>
+      <circle id="star / editable particle_129" cx="321.1" cy="440.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.242943"/>
+      <circle id="star / editable particle_130" cx="59.675" cy="28.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.33198"/>
+      <circle id="star / editable particle_131" cx="232.375" cy="142.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.257536"/>
+      <circle id="star / editable particle_132" cx="190.375" cy="467.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.436093"/>
+      <circle id="star / editable particle_133" cx="298.375" cy="309.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.531705"/>
+      <circle id="star / editable particle_134" cx="358.375" cy="203.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.237689"/>
+      <circle id="star / editable particle_135" cx="211.375" cy="500.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.218215"/>
+      <circle id="star / editable particle_136" cx="112.375" cy="411.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.51128"/>
+      <circle id="star / editable particle_137" cx="20.375" cy="461.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.547039"/>
+      <circle id="star / editable particle_138" cx="133.375" cy="61.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.330592"/>
+      <circle id="star / editable particle_139" cx="136.375" cy="414.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.303807"/>
+      <circle id="star / editable particle_140" cx="23.675" cy="72.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.485163"/>
+      <circle id="star / editable particle_141" cx="412.375" cy="30.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.547716"/>
+      <circle id="star / editable particle_142" cx="112.675" cy="244.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.193433"/>
+      <circle id="star / editable particle_143" cx="270.675" cy="15.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.352856"/>
+      <circle id="star / editable particle_144" cx="130.675" cy="228.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.543502"/>
+      <circle id="star / editable particle_145" cx="399.375" cy="193.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_146" cx="148.375" cy="459.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.372088"/>
+      <circle id="star / editable particle_147" cx="399.675" cy="293.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_148" cx="250.675" cy="154.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.292465"/>
+      <circle id="star / editable particle_149" cx="308.675" cy="482.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.382767"/>
+      <circle id="star / editable particle_150" cx="277.375" cy="406.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.391078"/>
+      <circle id="star / editable particle_151" cx="29.675" cy="152.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.316855"/>
+      </g>
+      </svg></div>
+      
+                  <div class="f1-title">Signal to insight</div>
+                  <div class="f1-cue">We turns scattered signals into a useful next move</div>
+      
+                  <div class="f1-card"></div>
+      
+                  <div class="f1-chart-fill"></div>
+      
+                  <svg class="f1-secondary-line" viewBox="0 0 245.4 76.4001" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M0.7 75.7001C62.8509 75.7001 108.889 60.3592 148.021 39.9047C184.851 17.7456 209.021 7.51831 244.7 0.700128" stroke="white" stroke-opacity="0.16" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+      
+                  <svg class="f1-main-line" viewBox="0 0 245.5 97.5" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                      <linearGradient id="growGrad" x1="0" y1="0" x2="245.5" y2="0" gradientUnits="userSpaceOnUse">
+                        <stop offset="0" stop-color="#F9FBFF" stop-opacity="0.86"/>
+                        <stop offset="0.62" stop-color="#F9FBFF" stop-opacity="0.9"/>
+                        <stop offset="1" stop-color="#FFC181" stop-opacity="1"/>
+                      </linearGradient>
+                    </defs>
+                    <path d="M1.25002 96.0375C52.8302 98.0543 96.3868 85.9538 131.92 49.6522C164.014 15.3674 200.693 5.28359 244.25 1.25008" stroke="url(#growGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+      
+                  <div class="f1-micro-label">Growth this month</div>
+                  <div class="f1-metric">$20,132</div>
+                  <div class="f1-july-bullet">
+                    <svg viewBox="0 0 6 6" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="3" cy="3" r="3" fill="#F8FBFF" fill-opacity="0.9"/></svg>
+                  </div>
+                  <div class="f1-july">July</div>
+      
+                  <div class="f1-axis f1-axis-01">01</div>
+                  <div class="f1-axis f1-axis-07">07</div>
+                  <div class="f1-axis f1-axis-14">14</div>
+                  <div class="f1-axis f1-axis-21">21</div>
+                  <div class="f1-axis f1-axis-28">28</div>
+      
+                  <div class="f1-icon-holder"></div>
+                  <div class="f1-wand">
+                    <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <g clip-path="url(#clipWand)">
+                        <path d="M7.657 6.247C7.767 5.917 8.233 5.917 8.343 6.247L8.988 8.184C9.12997 8.6098 9.36917 8.99668 9.68664 9.31398C10.0041 9.63127 10.3911 9.87026 10.817 10.012L12.753 10.657C13.083 10.767 13.083 11.233 12.753 11.343L10.816 11.988C10.3902 12.13 10.0033 12.3692 9.68602 12.6866C9.36873 13.0041 9.12974 13.3911 8.988 13.817L8.343 15.753C8.31929 15.8253 8.27335 15.8882 8.21176 15.9328C8.15016 15.9774 8.07605 16.0014 8 16.0014C7.92395 16.0014 7.84984 15.9774 7.78824 15.9328C7.72665 15.8882 7.68072 15.8253 7.657 15.753L7.012 13.816C6.87013 13.3903 6.63108 13.0035 6.31379 12.6862C5.99651 12.3689 5.60969 12.1299 5.184 11.988L3.247 11.343C3.17474 11.3193 3.11181 11.2734 3.0672 11.2118C3.02259 11.1502 2.99857 11.0761 2.99857 11C2.99857 10.9239 3.02259 10.8498 3.0672 10.7882C3.11181 10.7266 3.17474 10.6807 3.247 10.657L5.184 10.012C5.60969 9.87013 5.99651 9.63108 6.31379 9.31379C6.63108 8.99651 6.87013 8.60969 7.012 8.184L7.657 6.247ZM3.794 1.148C3.80834 1.10469 3.83596 1.06701 3.87294 1.0403C3.90992 1.01359 3.95438 0.999213 4 0.999213C4.04562 0.999213 4.09008 1.01359 4.12706 1.0403C4.16404 1.06701 4.19166 1.10469 4.206 1.148L4.593 2.31C4.766 2.828 5.172 3.234 5.69 3.407L6.852 3.794C6.89531 3.80834 6.93299 3.83596 6.9597 3.87294C6.98641 3.90992 7.00079 3.95438 7.00079 4C7.00079 4.04562 6.98641 4.09008 6.9597 4.12706C6.93299 4.16404 6.89531 4.19166 6.852 4.206L5.69 4.593C5.43453 4.67812 5.20238 4.82156 5.01197 5.01197C4.82156 5.20238 4.67812 5.43453 4.593 5.69L4.206 6.852C4.19166 6.89531 4.16404 6.93299 4.12706 6.9597C4.09008 6.98641 4.04562 7.00079 4 7.00079C3.95438 7.00079 3.90992 6.98641 3.87294 6.9597C3.83596 6.93299 3.80834 6.89531 3.794 6.852L3.407 5.69C3.32188 5.43453 3.17844 5.20238 2.98803 5.01197C2.79762 4.82156 2.56547 4.67812 2.31 4.593L1.148 4.206C1.10469 4.19166 1.06701 4.16404 1.0403 4.12706C1.01359 4.09008 0.999213 4.04562 0.999213 4C0.999213 3.95438 1.01359 3.90992 1.0403 3.87294C1.06701 3.83596 1.10469 3.80834 1.148 3.794L2.31 3.407C2.56547 3.32188 2.79762 3.17844 2.98803 2.98803C3.17844 2.79762 3.32188 2.56547 3.407 2.31L3.794 1.148ZM10.863 0.099C10.8729 0.0705263 10.8914 0.0458359 10.9159 0.0283616C10.9405 0.0108873 10.9699 0.00149737 11 0.00149737C11.0301 0.00149737 11.0595 0.0108873 11.0841 0.0283616C11.1086 0.0458359 11.1271 0.0705263 11.137 0.099L11.395 0.873C11.51 1.219 11.781 1.49 12.127 1.605L12.901 1.863C12.9295 1.87287 12.9542 1.89137 12.9716 1.91592C12.9891 1.94048 12.9985 1.96986 12.9985 2C12.9985 2.03014 12.9891 2.05952 12.9716 2.08408C12.9542 2.10863 12.9295 2.12713 12.901 2.137L12.127 2.395C11.9565 2.45172 11.8015 2.54742 11.6745 2.67448C11.5474 2.80155 11.4517 2.95649 11.395 3.127L11.137 3.901C11.1271 3.92947 11.1086 3.95416 11.0841 3.97164C11.0595 3.98911 11.0301 3.9985 11 3.9985C10.9699 3.9985 10.9405 3.98911 10.9159 3.97164C10.8914 3.95416 10.8729 3.92947 10.863 3.901L10.605 3.127C10.5483 2.95649 10.4526 2.80155 10.3255 2.67448C10.1985 2.54742 10.0435 2.45172 9.873 2.395L9.1 2.137C9.07153 2.12713 9.04684 2.10863 9.02936 2.08408C9.01189 2.05952 9.0025 2.03014 9.0025 2C9.0025 1.96986 9.01189 1.94048 9.02936 1.91592C9.04684 1.89137 9.07153 1.87287 9.1 1.863L9.874 1.605C10.22 1.49 10.491 1.219 10.606 0.873L10.863 0.1V0.099Z" fill="white" fill-opacity="0.78"/>
+                      </g>
+                      <defs><clipPath id="clipWand"><rect width="16" height="16" fill="white"/></clipPath></defs>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+      
+              <!-- ================= SLIDE 2 ================= -->
+              <div class="slide" id="slide2">
+                <div class="stage">
+                  <div class="bg-atmosphere"></div>
+                  <div class="bg-vignette"></div>
+                  <div class="bg-mask"></div>
+                  <div class="starfield f2-star"><svg preserveAspectRatio="none" width="100%" height="100%" overflow="visible" style="display: block;" viewBox="0 0 430.35 549.75" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g id="star / editable particle">
+      <circle id="star / editable particle_2" cx="174.675" cy="379.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.556368"/>
+      <circle id="star / editable particle_3" cx="24.675" cy="357.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_4" cx="243.375" cy="353.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.544536"/>
+      <circle id="star / editable particle_5" cx="73.375" cy="393.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.355295"/>
+      <circle id="star / editable particle_6" cx="198.675" cy="429.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.352992"/>
+      <circle id="star / editable particle_7" cx="10.375" cy="287.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.482304"/>
+      <circle id="star / editable particle_8" cx="273.375" cy="245.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.487501"/>
+      <circle id="star / editable particle_9" cx="137.375" cy="463.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.580928"/>
+      <circle id="star / editable particle_10" cx="237.375" cy="506.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_11" cx="156.1" cy="478.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.441169"/>
+      <circle id="star / editable particle_12" cx="425.675" cy="71.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.51386"/>
+      <circle id="star / editable particle_13" cx="383.675" cy="449.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.554494"/>
+      <circle id="star / editable particle_14" cx="414.375" cy="301.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_15" cx="192.675" cy="162.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.510535"/>
+      <circle id="star / editable particle_16" cx="235.375" cy="260.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.472394"/>
+      <circle id="star / editable particle_17" cx="5.675" cy="410.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.59301"/>
+      <circle id="star / editable particle_18" cx="227.375" cy="210.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.594949"/>
+      <circle id="star / editable particle_19" cx="68.375" cy="443.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_20" cx="191.1" cy="76.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.450793"/>
+      <circle id="star / editable particle_21" cx="14.675" cy="190.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.381395"/>
+      <circle id="star / editable particle_22" cx="142.675" cy="378.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.24081"/>
+      <circle id="star / editable particle_23" cx="360.375" cy="328.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.47072"/>
+      <circle id="star / editable particle_24" cx="163.375" cy="205.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.272524"/>
+      <circle id="star / editable particle_25" cx="234.675" cy="490.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.411047"/>
+      <circle id="star / editable particle_26" cx="395.375" cy="500.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.308387"/>
+      <circle id="star / editable particle_27" cx="105.375" cy="233.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.495125"/>
+      <circle id="star / editable particle_28" cx="93.375" cy="323.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.590088"/>
+      <circle id="star / editable particle_29" cx="195.375" cy="46.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.542407"/>
+      <circle id="star / editable particle_30" cx="390.375" cy="388.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.597332"/>
+      <circle id="star / editable particle_31" cx="175.375" cy="273.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.268755"/>
+      <circle id="star / editable particle_32" cx="398.375" cy="146.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.243359"/>
+      <circle id="star / editable particle_33" cx="0.375" cy="356.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.36833"/>
+      <circle id="star / editable particle_34" cx="264.375" cy="394.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.41499"/>
+      <circle id="star / editable particle_35" cx="367.675" cy="301.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.338851"/>
+      <circle id="star / editable particle_36" cx="251.375" cy="440.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_37" cx="381.375" cy="431.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.49234"/>
+      <circle id="star / editable particle_38" cx="56.675" cy="156.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.49309"/>
+      <circle id="star / editable particle_39" cx="175.375" cy="135.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.372403"/>
+      <circle id="star / editable particle_40" cx="414.375" cy="305.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.318608"/>
+      <circle id="star / editable particle_41" cx="241.375" cy="494.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.184264"/>
+      <circle id="star / editable particle_42" cx="23.375" cy="507.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.569729"/>
+      <circle id="star / editable particle_43" cx="109.675" cy="360.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_44" cx="1.1" cy="512.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.507541"/>
+      <circle id="star / editable particle_45" cx="293.1" cy="533.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.549227"/>
+      <circle id="star / editable particle_46" cx="410.675" cy="193.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.253209"/>
+      <circle id="star / editable particle_47" cx="7.675" cy="177.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.271964"/>
+      <circle id="star / editable particle_48" cx="417.375" cy="516.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.300727"/>
+      <circle id="star / editable particle_49" cx="142.675" cy="372.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.317564"/>
+      <circle id="star / editable particle_50" cx="356.1" cy="97.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.518565"/>
+      <circle id="star / editable particle_51" cx="360.1" cy="473.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.472375"/>
+      <circle id="star / editable particle_52" cx="411.375" cy="159.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_53" cx="405.675" cy="304.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.566484"/>
+      <circle id="star / editable particle_54" cx="338.375" cy="532.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.267048"/>
+      <circle id="star / editable particle_55" cx="367.675" cy="541.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.383202"/>
+      <circle id="star / editable particle_56" cx="139.375" cy="197.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.202082"/>
+      <circle id="star / editable particle_57" cx="188.675" cy="98.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.404299"/>
+      <circle id="star / editable particle_58" cx="334.675" cy="240.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_59" cx="82.675" cy="140.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.578236"/>
+      <circle id="star / editable particle_60" cx="2.675" cy="523.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.49935"/>
+      <circle id="star / editable particle_61" cx="427.675" cy="92.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.468507"/>
+      <circle id="star / editable particle_62" cx="281.375" cy="412.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.455304"/>
+      <circle id="star / editable particle_63" cx="74.675" cy="282.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.345545"/>
+      <circle id="star / editable particle_64" cx="350.375" cy="9.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.506786"/>
+      <circle id="star / editable particle_65" cx="258.375" cy="277.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.491103"/>
+      <circle id="star / editable particle_66" cx="237.375" cy="252.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.48361"/>
+      <circle id="star / editable particle_67" cx="82.675" cy="71.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.261827"/>
+      <circle id="star / editable particle_68" cx="251.375" cy="533.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_69" cx="368.375" cy="444.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.45085"/>
+      <circle id="star / editable particle_70" cx="398.675" cy="154.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.402106"/>
+      <circle id="star / editable particle_71" cx="334.675" cy="170.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.560809"/>
+      <circle id="star / editable particle_72" cx="228.375" cy="160.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.506216"/>
+      <circle id="star / editable particle_73" cx="203.375" cy="60.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.520333"/>
+      <circle id="star / editable particle_74" cx="166.1" cy="397.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_75" cx="164.675" cy="357.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.287075"/>
+      <circle id="star / editable particle_76" cx="422.375" cy="392.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.284383"/>
+      <circle id="star / editable particle_77" cx="314.375" cy="508.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.359092"/>
+      <circle id="star / editable particle_78" cx="151.375" cy="220.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.450236"/>
+      <circle id="star / editable particle_79" cx="112.675" cy="442.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.504264"/>
+      <circle id="star / editable particle_80" cx="116.675" cy="513.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.573879"/>
+      <circle id="star / editable particle_81" cx="202.375" cy="536.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_82" cx="22.675" cy="92.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.594676"/>
+      <circle id="star / editable particle_83" cx="366.375" cy="489.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.598677"/>
+      <circle id="star / editable particle_84" cx="96.375" cy="153.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_85" cx="132.675" cy="184.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.402564"/>
+      <circle id="star / editable particle_86" cx="11.375" cy="120.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.307184"/>
+      <circle id="star / editable particle_87" cx="305.375" cy="428.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.456137"/>
+      <circle id="star / editable particle_88" cx="26.375" cy="458.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.25906"/>
+      <circle id="star / editable particle_89" cx="45.375" cy="301.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.344611"/>
+      <circle id="star / editable particle_90" cx="368.675" cy="541.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.305486"/>
+      <circle id="star / editable particle_91" cx="201.675" cy="453.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_92" cx="429.675" cy="82.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.477367"/>
+      <circle id="star / editable particle_93" cx="2.375" cy="424.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.278317"/>
+      <circle id="star / editable particle_94" cx="295.375" cy="250.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.243925"/>
+      <circle id="star / editable particle_95" cx="372.375" cy="64.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_96" cx="301.675" cy="222.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.468447"/>
+      <circle id="star / editable particle_97" cx="75.375" cy="34.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.299039"/>
+      <circle id="star / editable particle_98" cx="238.375" cy="209.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.234078"/>
+      <circle id="star / editable particle_99" cx="189.675" cy="414.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.314125"/>
+      <circle id="star / editable particle_100" cx="421.375" cy="291.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.199974"/>
+      <circle id="star / editable particle_101" cx="2.375" cy="223.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.351291"/>
+      <circle id="star / editable particle_102" cx="361.375" cy="103.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_103" cx="366.675" cy="343.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.55435"/>
+      <circle id="star / editable particle_104" cx="261.375" cy="231.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.269118"/>
+      <circle id="star / editable particle_105" cx="61.1" cy="140.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.285754"/>
+      <circle id="star / editable particle_106" cx="241.375" cy="122.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_107" cx="180.375" cy="273.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_108" cx="184.375" cy="482.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.367589"/>
+      <circle id="star / editable particle_109" cx="85.375" cy="549.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_110" cx="71.675" cy="193.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.273226"/>
+      <circle id="star / editable particle_111" cx="208.675" cy="246.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_112" cx="156.375" cy="205.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.24244"/>
+      <circle id="star / editable particle_113" cx="339.375" cy="173.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.202758"/>
+      <circle id="star / editable particle_114" cx="311.375" cy="137.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.332407"/>
+      <circle id="star / editable particle_115" cx="2.375" cy="4.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.38104"/>
+      <circle id="star / editable particle_116" cx="139.1" cy="399.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.563179"/>
+      <circle id="star / editable particle_117" cx="243.675" cy="0.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.418701"/>
+      <circle id="star / editable particle_118" cx="276.675" cy="89.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.490174"/>
+      <circle id="star / editable particle_119" cx="59.675" cy="8.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.414649"/>
+      <circle id="star / editable particle_120" cx="254.375" cy="137.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.30266"/>
+      <circle id="star / editable particle_121" cx="358.375" cy="162.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.485637"/>
+      <circle id="star / editable particle_122" cx="285.675" cy="170.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.42962"/>
+      <circle id="star / editable particle_123" cx="347.375" cy="197.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.441966"/>
+      <circle id="star / editable particle_124" cx="259.375" cy="129.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.484436"/>
+      <circle id="star / editable particle_125" cx="326.375" cy="235.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.240239"/>
+      <circle id="star / editable particle_126" cx="20.375" cy="141.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.546224"/>
+      <circle id="star / editable particle_127" cx="108.375" cy="216.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.559062"/>
+      <circle id="star / editable particle_128" cx="126.375" cy="29.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.258061"/>
+      <circle id="star / editable particle_129" cx="228.675" cy="286.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_130" cx="16.675" cy="73.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.520649"/>
+      <circle id="star / editable particle_131" cx="73.375" cy="209.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.294697"/>
+      <circle id="star / editable particle_132" cx="332.375" cy="470.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.554931"/>
+      <circle id="star / editable particle_133" cx="140.375" cy="23.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.315245"/>
+      <circle id="star / editable particle_134" cx="246.675" cy="190.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.386947"/>
+      <circle id="star / editable particle_135" cx="242.675" cy="180.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.590584"/>
+      <circle id="star / editable particle_136" cx="267.375" cy="261.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.200298"/>
+      <circle id="star / editable particle_137" cx="41.675" cy="203.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.380652"/>
+      <circle id="star / editable particle_138" cx="344.375" cy="66.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.31297"/>
+      <circle id="star / editable particle_139" cx="302.375" cy="8.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.409885"/>
+      <circle id="star / editable particle_140" cx="82.375" cy="394.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.491778"/>
+      <circle id="star / editable particle_141" cx="214.375" cy="155.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_142" cx="156.375" cy="496.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.269491"/>
+      <circle id="star / editable particle_143" cx="367.675" cy="48.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_144" cx="82.675" cy="89.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.467603"/>
+      <circle id="star / editable particle_145" cx="27.1" cy="457.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.350255"/>
+      <circle id="star / editable particle_146" cx="133.675" cy="269.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_147" cx="119.375" cy="108.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_148" cx="203.675" cy="322.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_149" cx="331.1" cy="385.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.420255"/>
+      <circle id="star / editable particle_150" cx="68.675" cy="160.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.53333"/>
+      </g>
+      </svg></div>
+      
+                  <div class="f2-title">Automate what works</div>
+                  <div class="f2-cue">We learn the pattern, then prepares the next step</div>
+      
+                  <!-- Vector 1 : faint base + bright draw + warm travel -->
+                  <div class="f2-path">
+                    <svg viewBox="0 0 431.183 62.1792" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <defs>
+                        <linearGradient id="flowGrad" x1="0" y1="0" x2="431.183" y2="0" gradientUnits="userSpaceOnUse">
+                          <stop offset="0" stop-color="#FBFCFF"/>
+                          <stop offset="0.7" stop-color="#FBFCFF"/>
+                          <stop offset="1" stop-color="#FFC181"/>
+                        </linearGradient>
+                      </defs>
+                      <path class="f2-basepath"   d="M0.126981 12.6823C51.2315 -0.736194 78.7254 14.0683 102.761 35.0928C136.018 64.183 181.591 62.1291 213.127 31.1823L214.214 29.974C243.104 -2.12518 288.503 -10.2029 322.26 16.7304C347.044 36.5042 374.951 55.3445 431.127 61.6823" stroke="#F4F4F6" stroke-opacity="0.4" stroke-width="1"/>
+                      <path class="f2-drawpath"   d="M0.126981 12.6823C51.2315 -0.736194 78.7254 14.0683 102.761 35.0928C136.018 64.183 181.591 62.1291 213.127 31.1823L214.214 29.974C243.104 -2.12518 288.503 -10.2029 322.26 16.7304C347.044 36.5042 374.951 55.3445 431.127 61.6823" stroke="url(#flowGrad)" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round"/>
+                      <path class="f2-travelpath" d="M0.126981 12.6823C51.2315 -0.736194 78.7254 14.0683 102.761 35.0928C136.018 64.183 181.591 62.1291 213.127 31.1823L214.214 29.974C243.104 -2.12518 288.503 -10.2029 322.26 16.7304C347.044 36.5042 374.951 55.3445 431.127 61.6823" stroke="#FFC79B" stroke-width="2.2" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+      
+                  <!-- Cards (below nodes in z-order) -->
+                  <div class="f2-card brand">
+                    <div class="row">
+                      <span class="note-bullet"><svg viewBox="0 0 4.5 4.5" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="2.25" cy="2.25" r="2.25" fill="#F8FBFF" fill-opacity="0.68"/></svg></span>
+                      <span class="label">Brand</span>
+                    </div>
+                    <div class="f2-brand-pills">
+                      <span style="width:19px"></span><span style="width:18px"></span><span style="width:17px"></span><span style="width:17px"></span>
+                    </div>
+                    <div class="f2-brand-bar"></div>
+                  </div>
+      
+                  <div class="f2-card market">
+                    <div class="row">
+                      <span class="note-bullet"><svg viewBox="0 0 4.5 4.5" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="2.25" cy="2.25" r="2.25" fill="#F8FBFF" fill-opacity="0.68"/></svg></span>
+                      <span class="label">Market</span>
+                    </div>
+                    <div class="f2-market-bar" style="width:53px"></div>
+                    <div class="f2-market-bar" style="width:63px"></div>
+                    <div class="f2-market-bar" style="width:88px"></div>
+                  </div>
+      
+                  <div class="f2-card campaign">
+                    <div class="row">
+                      <span class="note-bullet"><svg viewBox="0 0 4.5 4.5" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="2.25" cy="2.25" r="2.25" fill="#F8FBFF" fill-opacity="0.68"/></svg></span>
+                      <span class="label">Campaign</span>
+                    </div>
+                    <div class="f2-campaign-block">
+                      <div class="rect"></div>
+                      <div class="pill"></div>
+                    </div>
+                  </div>
+      
+                  <div class="f2-card analysis">
+                    <div class="row">
+                      <span class="note-bullet"><svg viewBox="0 0 4.5 4.5" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="2.25" cy="2.25" r="2.25" fill="#F8FBFF" fill-opacity="0.68"/></svg></span>
+                      <span class="label">Analysis</span>
+                    </div>
+                    <div class="f2-analysis-block">
+                      <div class="rect"></div>
+                      <div class="f2-analysis-bars">
+                        <span style="height:17px"></span><span style="height:35px"></span><span style="height:17px"></span><span style="height:9px"></span>
+                      </div>
+                    </div>
+                  </div>
+      
+                  <!-- Nodes on top of cards -->
+                  <div class="f2-node brand"></div>
+                  <div class="f2-node market"></div>
+                  <div class="f2-node campaign"></div>
+                  <div class="f2-node analysis"></div>
+                </div>
+              </div>
+      
+              <!-- ================= SLIDE 3 ================= -->
+              <div class="slide" id="slide3">
+                <div class="stage">
+                  <div class="bg-atmosphere"></div>
+                  <div class="bg-vignette"></div>
+                  <div class="bg-mask"></div>
+                  <div class="starfield f3-star"><svg preserveAspectRatio="none" width="100%" height="100%" overflow="visible" style="display: block;" viewBox="0 0 418.35 542.35" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g id="star / editable particle">
+      <circle id="star / editable particle_2" cx="64.375" cy="53.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.497068"/>
+      <circle id="star / editable particle_3" cx="90.675" cy="381.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_4" cx="157.375" cy="432.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.263119"/>
+      <circle id="star / editable particle_5" cx="311.675" cy="415.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.536777"/>
+      <circle id="star / editable particle_6" cx="54.375" cy="193.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.414663"/>
+      <circle id="star / editable particle_7" cx="282.675" cy="488.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.504074"/>
+      <circle id="star / editable particle_8" cx="306.375" cy="155.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.594459"/>
+      <circle id="star / editable particle_9" cx="391.375" cy="351.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.515799"/>
+      <circle id="star / editable particle_10" cx="116.675" cy="356.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_11" cx="181.375" cy="401.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.50305"/>
+      <circle id="star / editable particle_12" cx="417.675" cy="359.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.389935"/>
+      <circle id="star / editable particle_13" cx="146.375" cy="129.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.515505"/>
+      <circle id="star / editable particle_14" cx="88.375" cy="531.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_15" cx="71.375" cy="202.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.199004"/>
+      <circle id="star / editable particle_16" cx="319.675" cy="429.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.326359"/>
+      <circle id="star / editable particle_17" cx="317.375" cy="313.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_18" cx="160.675" cy="331.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_19" cx="204.375" cy="125.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.486287"/>
+      <circle id="star / editable particle_20" cx="352.375" cy="506.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_21" cx="247.675" cy="257.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.472837"/>
+      <circle id="star / editable particle_22" cx="205.375" cy="263.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_23" cx="139.375" cy="466.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.471779"/>
+      <circle id="star / editable particle_24" cx="95.375" cy="451.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.463069"/>
+      <circle id="star / editable particle_25" cx="312.675" cy="412.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.373202"/>
+      <circle id="star / editable particle_26" cx="79.675" cy="473.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.503634"/>
+      <circle id="star / editable particle_27" cx="180.675" cy="291.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.518724"/>
+      <circle id="star / editable particle_28" cx="78.1" cy="126.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.228525"/>
+      <circle id="star / editable particle_29" cx="128.675" cy="318.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.254468"/>
+      <circle id="star / editable particle_30" cx="166.375" cy="487.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.453972"/>
+      <circle id="star / editable particle_31" cx="175.375" cy="144.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.331684"/>
+      <circle id="star / editable particle_32" cx="171.675" cy="100.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.56631"/>
+      <circle id="star / editable particle_33" cx="340.375" cy="374.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.576334"/>
+      <circle id="star / editable particle_34" cx="194.375" cy="52.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.251324"/>
+      <circle id="star / editable particle_35" cx="400.375" cy="300.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.208695"/>
+      <circle id="star / editable particle_36" cx="90.375" cy="431.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.282098"/>
+      <circle id="star / editable particle_37" cx="286.375" cy="477.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.325029"/>
+      <circle id="star / editable particle_38" cx="348.375" cy="101.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.228613"/>
+      <circle id="star / editable particle_39" cx="139.675" cy="453.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.250573"/>
+      <circle id="star / editable particle_40" cx="361.375" cy="181.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.54534"/>
+      <circle id="star / editable particle_41" cx="163.375" cy="111.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.44546"/>
+      <circle id="star / editable particle_42" cx="308.375" cy="278.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.221145"/>
+      <circle id="star / editable particle_43" cx="3.375" cy="195.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.309739"/>
+      <circle id="star / editable particle_44" cx="49.375" cy="346.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.578443"/>
+      <circle id="star / editable particle_45" cx="300.375" cy="305.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.362431"/>
+      <circle id="star / editable particle_46" cx="328.375" cy="484.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.284765"/>
+      <circle id="star / editable particle_47" cx="253.375" cy="390.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.593252"/>
+      <circle id="star / editable particle_48" cx="129.375" cy="484.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.581741"/>
+      <circle id="star / editable particle_49" cx="113.375" cy="69.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.506305"/>
+      <circle id="star / editable particle_50" cx="405.375" cy="500.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.398214"/>
+      <circle id="star / editable particle_51" cx="240.675" cy="53.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.551953"/>
+      <circle id="star / editable particle_52" cx="279.675" cy="193.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_53" cx="201.675" cy="146.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.535832"/>
+      <circle id="star / editable particle_54" cx="144.675" cy="304.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.36134"/>
+      <circle id="star / editable particle_55" cx="160.1" cy="227.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.195531"/>
+      <circle id="star / editable particle_56" cx="13.375" cy="53.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.315104"/>
+      <circle id="star / editable particle_57" cx="369.675" cy="5.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.360489"/>
+      <circle id="star / editable particle_58" cx="128.675" cy="230.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.512346"/>
+      <circle id="star / editable particle_59" cx="67.375" cy="0.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_60" cx="384.375" cy="500.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.571366"/>
+      <circle id="star / editable particle_61" cx="169.375" cy="241.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.408988"/>
+      <circle id="star / editable particle_62" cx="116.375" cy="86.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.310971"/>
+      <circle id="star / editable particle_63" cx="289.675" cy="480.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_64" cx="219.375" cy="204.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.280541"/>
+      <circle id="star / editable particle_65" cx="125.375" cy="442.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.277861"/>
+      <circle id="star / editable particle_66" cx="173.675" cy="142.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.548259"/>
+      <circle id="star / editable particle_67" cx="255.675" cy="391.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.388464"/>
+      <circle id="star / editable particle_68" cx="178.375" cy="47.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.297731"/>
+      <circle id="star / editable particle_69" cx="160.375" cy="348.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.27767"/>
+      <circle id="star / editable particle_70" cx="354.375" cy="152.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.307912"/>
+      <circle id="star / editable particle_71" cx="193.375" cy="534.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.395977"/>
+      <circle id="star / editable particle_72" cx="190.675" cy="243.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.237967"/>
+      <circle id="star / editable particle_73" cx="190.375" cy="335.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.212885"/>
+      <circle id="star / editable particle_74" cx="293.675" cy="381.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.190365"/>
+      <circle id="star / editable particle_75" cx="226.375" cy="109.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.448823"/>
+      <circle id="star / editable particle_76" cx="135.375" cy="287.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.257674"/>
+      <circle id="star / editable particle_77" cx="3.375" cy="369.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.383787"/>
+      <circle id="star / editable particle_78" cx="366.675" cy="185.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.288854"/>
+      <circle id="star / editable particle_79" cx="186.1" cy="142.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.233498"/>
+      <circle id="star / editable particle_80" cx="380.1" cy="39.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.397166"/>
+      <circle id="star / editable particle_81" cx="353.675" cy="467.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.462687"/>
+      <circle id="star / editable particle_82" cx="65.675" cy="123.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.520981"/>
+      <circle id="star / editable particle_83" cx="78.375" cy="205.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.38103"/>
+      <circle id="star / editable particle_84" cx="5.675" cy="290.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_85" cx="158.675" cy="399.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.39708"/>
+      <circle id="star / editable particle_86" cx="179.1" cy="417.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.509542"/>
+      <circle id="star / editable particle_87" cx="60.375" cy="365.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.307657"/>
+      <circle id="star / editable particle_88" cx="44.675" cy="185.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.344432"/>
+      <circle id="star / editable particle_89" cx="11.1" cy="464.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.481451"/>
+      <circle id="star / editable particle_90" cx="337.675" cy="90.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.256003"/>
+      <circle id="star / editable particle_91" cx="179.375" cy="62.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.322578"/>
+      <circle id="star / editable particle_92" cx="187.675" cy="228.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.377784"/>
+      <circle id="star / editable particle_93" cx="104.375" cy="327.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.446958"/>
+      <circle id="star / editable particle_94" cx="104.1" cy="53.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_95" cx="126.675" cy="259.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.293123"/>
+      <circle id="star / editable particle_96" cx="410.675" cy="156.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.433104"/>
+      <circle id="star / editable particle_97" cx="88.375" cy="205.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.208892"/>
+      <circle id="star / editable particle_98" cx="245.375" cy="422.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.439907"/>
+      <circle id="star / editable particle_99" cx="380.375" cy="144.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_100" cx="367.375" cy="277.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.58946"/>
+      <circle id="star / editable particle_101" cx="7.375" cy="438.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.220926"/>
+      <circle id="star / editable particle_102" cx="84.375" cy="345.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.551759"/>
+      <circle id="star / editable particle_103" cx="100.675" cy="86.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.462142"/>
+      <circle id="star / editable particle_104" cx="415.375" cy="245.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.534291"/>
+      <circle id="star / editable particle_105" cx="207.675" cy="212.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.318158"/>
+      <circle id="star / editable particle_106" cx="301.675" cy="524.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.523324"/>
+      <circle id="star / editable particle_107" cx="1.675" cy="96.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.278083"/>
+      <circle id="star / editable particle_108" cx="99.675" cy="126.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.484777"/>
+      <circle id="star / editable particle_109" cx="89.375" cy="284.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_110" cx="182.675" cy="519.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.553745"/>
+      <circle id="star / editable particle_111" cx="24.1" cy="161.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.184177"/>
+      <circle id="star / editable particle_112" cx="348.1" cy="109.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.249891"/>
+      <circle id="star / editable particle_113" cx="305.375" cy="66.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.248707"/>
+      <circle id="star / editable particle_114" cx="372.1" cy="532.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_115" cx="387.375" cy="108.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.436008"/>
+      <circle id="star / editable particle_116" cx="65.675" cy="241.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.423531"/>
+      <circle id="star / editable particle_117" cx="223.375" cy="494.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.42722"/>
+      <circle id="star / editable particle_118" cx="282.675" cy="490.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.235695"/>
+      <circle id="star / editable particle_119" cx="48.1" cy="333.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.373136"/>
+      <circle id="star / editable particle_120" cx="58.375" cy="324.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.413243"/>
+      <circle id="star / editable particle_121" cx="276.675" cy="541.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.394728"/>
+      <circle id="star / editable particle_122" cx="71.375" cy="379.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.314915"/>
+      <circle id="star / editable particle_123" cx="0.675" cy="298.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.220474"/>
+      <circle id="star / editable particle_124" cx="100.675" cy="16.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.335953"/>
+      <circle id="star / editable particle_125" cx="346.375" cy="304.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.544545"/>
+      <circle id="star / editable particle_126" cx="315.375" cy="3.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.310269"/>
+      <circle id="star / editable particle_127" cx="71.675" cy="135.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.562783"/>
+      <circle id="star / editable particle_128" cx="395.1" cy="144.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.330218"/>
+      <circle id="star / editable particle_129" cx="183.1" cy="24.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.253824"/>
+      <circle id="star / editable particle_130" cx="275.675" cy="0.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.219684"/>
+      <circle id="star / editable particle_131" cx="125.375" cy="507.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.198417"/>
+      <circle id="star / editable particle_132" cx="371.675" cy="342.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.517223"/>
+      <circle id="star / editable particle_133" cx="400.675" cy="294.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.418893"/>
+      <circle id="star / editable particle_134" cx="114.375" cy="35.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.579214"/>
+      <circle id="star / editable particle_135" cx="364.1" cy="342.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.258482"/>
+      <circle id="star / editable particle_136" cx="150.375" cy="459.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_137" cx="343.375" cy="489.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.530471"/>
+      <circle id="star / editable particle_138" cx="152.375" cy="379.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.182061"/>
+      <circle id="star / editable particle_139" cx="325.675" cy="38.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.51059"/>
+      <circle id="star / editable particle_140" cx="391.375" cy="442.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.228249"/>
+      <circle id="star / editable particle_141" cx="108.1" cy="512.1" r="1.1" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.331131"/>
+      <circle id="star / editable particle_142" cx="81.375" cy="472.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.453353"/>
+      <circle id="star / editable particle_143" cx="83.675" cy="320.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.323373"/>
+      <circle id="star / editable particle_144" cx="90.675" cy="212.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.193246"/>
+      <circle id="star / editable particle_145" cx="279.375" cy="284.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.359027"/>
+      <circle id="star / editable particle_146" cx="275.375" cy="218.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.9"/>
+      <circle id="star / editable particle_147" cx="164.675" cy="233.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.304425"/>
+      <circle id="star / editable particle_148" cx="312.675" cy="455.675" r="0.675" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.258053"/>
+      <circle id="star / editable particle_149" cx="350.375" cy="42.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.229018"/>
+      <circle id="star / editable particle_150" cx="124.375" cy="380.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.301175"/>
+      <circle id="star / editable particle_151" cx="148.375" cy="388.375" r="0.375" fill="var(--fill-0, #FFF7E8)" fill-opacity="0.288774"/>
+      </g>
+      </svg></div>
+      
+                  <div class="f3-title">Decide with clarity</div>
+                  <div class="f3-cue">We frames insightful inputs into one smart direction</div>
+      
+                  <!-- Ambient glass dot grid (behind the squares) -->
+                  <div class="f3-grid"><svg preserveAspectRatio="none" width="100%" height="100%" overflow="visible" style="display: block;" viewBox="0 0 343 231" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g id="Glass dot grid">
+      <ellipse id="glass dot grid" cx="1.1993" cy="1.06944" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_2" cx="29.9825" cy="1.06944" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_3" cx="58.1661" cy="1.06944" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_4" cx="86.3497" cy="1.06944" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_5" cx="113.934" cy="1.06944" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_6" cx="142.717" cy="1.06944" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_7" cx="171.5" cy="1.06944" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_8" cx="200.283" cy="1.06944" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_9" cx="229.066" cy="1.06944" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_10" cx="256.051" cy="1.06944" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_11" cx="284.834" cy="1.06944" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_12" cx="313.018" cy="1.06944" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_13" cx="341.801" cy="1.06944" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_14" cx="1.1993" cy="29.9444" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_15" cx="29.9825" cy="29.9444" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_16" cx="58.1661" cy="29.9444" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_17" cx="86.3497" cy="29.9444" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_18" cx="113.934" cy="29.9444" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_19" cx="142.717" cy="29.9444" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_20" cx="171.5" cy="29.9444" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_21" cx="200.283" cy="29.9444" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_22" cx="229.066" cy="29.9444" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_23" cx="256.051" cy="29.9444" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_24" cx="284.834" cy="29.9444" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_25" cx="313.018" cy="29.9444" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_26" cx="341.801" cy="29.9444" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_27" cx="1.1993" cy="58.2847" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_28" cx="29.9825" cy="58.2847" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_29" cx="58.1661" cy="58.2847" rx="0.59965" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_30" cx="86.3497" cy="58.2847" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_31" cx="113.934" cy="58.2847" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_32" cx="142.717" cy="58.2847" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_33" cx="171.5" cy="58.2847" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_34" cx="200.283" cy="58.2847" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_35" cx="229.066" cy="58.2847" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_36" cx="256.051" cy="58.2847" rx="0.59965" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_37" cx="284.834" cy="58.2847" rx="0.59965" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_38" cx="313.018" cy="58.2847" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_39" cx="341.801" cy="58.2847" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_40" cx="1.1993" cy="86.625" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_41" cx="29.9825" cy="86.625" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_42" cx="58.1661" cy="86.625" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_43" cx="86.3497" cy="86.625" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_44" cx="113.934" cy="86.625" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_45" cx="142.717" cy="86.625" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_46" cx="171.5" cy="86.625" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_47" cx="200.283" cy="86.625" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_48" cx="229.066" cy="86.625" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_49" cx="256.051" cy="86.625" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_50" cx="284.834" cy="86.625" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_51" cx="313.018" cy="86.625" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_52" cx="341.801" cy="86.625" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_53" cx="1.1993" cy="115.5" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_54" cx="29.9825" cy="115.5" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_55" cx="58.1661" cy="115.5" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_56" cx="86.3497" cy="115.5" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_57" cx="113.934" cy="115.5" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_58" cx="142.717" cy="115.5" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_59" cx="171.5" cy="115.5" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_60" cx="200.283" cy="115.5" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_61" cx="229.066" cy="115.5" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_62" cx="256.051" cy="115.5" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_63" cx="284.834" cy="115.5" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_64" cx="313.018" cy="115.5" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_65" cx="341.801" cy="115.5" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_66" cx="1.1993" cy="144.375" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_67" cx="29.9825" cy="144.375" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_68" cx="58.1661" cy="144.375" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_69" cx="86.3497" cy="144.375" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_70" cx="113.934" cy="144.375" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_71" cx="142.717" cy="144.375" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_72" cx="171.5" cy="144.375" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_73" cx="200.283" cy="144.375" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_74" cx="229.066" cy="144.375" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_75" cx="256.051" cy="144.375" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_76" cx="284.834" cy="144.375" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_77" cx="313.018" cy="144.375" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_78" cx="341.801" cy="144.375" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_79" cx="1.1993" cy="172.715" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_80" cx="29.9825" cy="172.715" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_81" cx="58.1661" cy="172.715" rx="0.59965" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_82" cx="86.3497" cy="172.715" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_83" cx="113.934" cy="172.715" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_84" cx="142.717" cy="172.715" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_85" cx="171.5" cy="172.715" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_86" cx="200.283" cy="172.715" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_87" cx="229.066" cy="172.715" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_88" cx="256.051" cy="172.715" rx="0.59965" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_89" cx="284.834" cy="172.715" rx="0.59965" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_90" cx="313.018" cy="172.715" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_91" cx="341.801" cy="172.715" rx="1.1993" ry="1.60417" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_92" cx="1.1993" cy="201.056" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_93" cx="29.9825" cy="201.056" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_94" cx="58.1661" cy="201.056" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_95" cx="86.3497" cy="201.056" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_96" cx="113.934" cy="201.056" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_97" cx="142.717" cy="201.056" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_98" cx="171.5" cy="201.056" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_99" cx="200.283" cy="201.056" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_100" cx="229.066" cy="201.056" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_101" cx="256.051" cy="201.056" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_102" cx="284.834" cy="201.056" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_103" cx="313.018" cy="201.056" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_104" cx="341.801" cy="201.056" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_105" cx="1.1993" cy="229.931" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_106" cx="29.9825" cy="229.931" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_107" cx="58.1661" cy="229.931" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_108" cx="86.3497" cy="229.931" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_109" cx="113.934" cy="229.931" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_110" cx="142.717" cy="229.931" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_111" cx="171.5" cy="229.931" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_112" cx="200.283" cy="229.931" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_113" cx="229.066" cy="229.931" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_114" cx="256.051" cy="229.931" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_115" cx="284.834" cy="229.931" rx="0.59965" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_116" cx="313.018" cy="229.931" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      <ellipse id="glass dot grid_117" cx="341.801" cy="229.931" rx="1.1993" ry="1.06944" fill="var(--fill-0, white)" fill-opacity="0.3"/>
+      </g>
+      </svg></div>
+      
+                  <!-- All square : the seven glass blocks -->
+                  <div class="f3-sq f3-c1"></div>
+                  <div class="f3-sq f3-c2"></div>
+                  <div class="f3-sq f3-c3"></div>
+                  <div class="f3-sq f3-c4"></div>
+                  <div class="f3-sq f3-c5"></div>
+                  <div class="f3-sq f3-c6"></div>
+                  <div class="f3-sq f3-c7"></div>
+      
+                  <!-- Relationship lines : signals align into one decision -->
+                  <div class="f3-connector f3-l1"></div>
+                  <div class="f3-connector f3-l2"></div>
+                  <div class="f3-connector f3-l3"></div>
+                  <div class="f3-connector f3-l4"></div>
+                  <div class="f3-connector f3-l5"></div>
+                  <div class="f3-connector f3-l6"></div>
+                  <div class="f3-connector f3-l7"></div>
+                  <div class="f3-connector v f3-v1"></div>
+                  <div class="f3-connector v f3-v2"></div>
+                  <div class="f3-connector v f3-v3"></div>
+                  <div class="f3-connector v f3-v4"></div>
+                  <div class="f3-connector v f3-v5"></div>
+                  <div class="f3-connector v f3-v6"></div>
+      
+                  <!-- The center dot : final clarity point -->
+                  <div class="f3-dot"></div>
+                </div>
+              </div>
+      
+            </div>
+          </div>
+      
+          <div class="nav prev" id="navPrev" aria-label="Previous">&#8249;</div>
+          <div class="nav next" id="navNext" aria-label="Next">&#8250;</div>
+          <div class="dots" id="dots">
+            <div class="dot active" data-i="0"></div>
+            <div class="dot" data-i="1"></div>
+            <div class="dot" data-i="2"></div>
+          </div>
+        </div>
+    </section>
+  </main>
+
+<script>
+  const rightPanel = document.querySelector(".right");
+  const leftPanel = document.querySelector(".left");
+  const leftTitle = document.querySelector(".left .title");
+  const authSubtitle = document.querySelector(".auth-subtitle");
+  const loginForm = document.getElementById("login-form");
+  const signupForm = document.getElementById("signup-form");
+  const forgotForm = document.getElementById("forgot-form");
+  const resetEmailField = document.getElementById("reset-email-field");
+  const resetConfirmation = document.getElementById("reset-confirmation");
+  const sendResetLink = document.getElementById("send-reset-link");
+  const sliderElement = document.querySelector(".right .slider");
+  const sliderViewport = document.querySelector(".right .viewport");
+  const sliderTrack = document.querySelector(".right .track");
+  const clampNumber = (value, min, max) => Math.min(Math.max(value, min), max);
+  const prepareResponsiveStageContent = () => {
+    document.querySelectorAll(".right .stage").forEach((stage) => {
+      if (stage.querySelector(":scope > .stage-content")) return;
+      const content = document.createElement("div");
+      content.className = "stage-content";
+      const textBlock = document.createElement("div");
+      textBlock.className = "stage-text";
+      const visualBlock = document.createElement("div");
+      visualBlock.className = "stage-visual";
+      const visualCanvas = document.createElement("div");
+      visualCanvas.className = "stage-visual-canvas";
+      Array.from(stage.children).forEach((child) => {
+        if (
+          child.classList.contains("bg-atmosphere") ||
+          child.classList.contains("bg-vignette") ||
+          child.classList.contains("bg-mask") ||
+          child.classList.contains("starfield")
+        ) return;
+        if (
+          child.classList.contains("f1-title") ||
+          child.classList.contains("f1-cue") ||
+          child.classList.contains("f2-title") ||
+          child.classList.contains("f2-cue") ||
+          child.classList.contains("f3-title") ||
+          child.classList.contains("f3-cue")
+        ) {
+          textBlock.appendChild(child);
+        } else {
+          visualCanvas.appendChild(child);
+        }
+      });
+      visualBlock.appendChild(visualCanvas);
+      content.appendChild(textBlock);
+      content.appendChild(visualBlock);
+      stage.appendChild(content);
+    });
+  };
+  prepareResponsiveStageContent();
+  const fitSliderToPanel = () => {
+    if (!rightPanel || !sliderElement) return;
+    const baseWidth = 430;
+    const baseHeight = 552;
+    const visualBaseHeight = 270;
+    const availableWidth = Math.max(0, rightPanel.clientWidth);
+    const availableHeight = Math.max(0, rightPanel.clientHeight);
+    const bgScale = Math.max(availableWidth / baseWidth, availableHeight / baseHeight);
+    const rightRect = rightPanel.getBoundingClientRect();
+    const leftTitleRect = leftTitle?.getBoundingClientRect();
+    const activeDot = document.querySelector(".right .dot.active");
+    const activeIndex = activeDot ? Number(activeDot.dataset.i || 0) : 0;
+    const orderedSlides = Array.from(document.querySelectorAll(".right .slide"))
+      .sort((a, b) => Number(window.getComputedStyle(a).order || 0) - Number(window.getComputedStyle(b).order || 0));
+    const activeSlide = orderedSlides[activeIndex] || orderedSlides[0];
+    const activeTitle = activeSlide?.querySelector(".stage-text .f1-title, .stage-text .f2-title, .stage-text .f3-title");
+    const activeTitleHeight = activeTitle?.getBoundingClientRect().height || 44;
+    const leftTitleBottom = leftTitleRect ? leftTitleRect.bottom - rightRect.top : availableHeight * 0.26;
+    const contentTop = clampNumber(
+      leftTitleBottom - activeTitleHeight,
+      42,
+      Math.max(42, availableHeight * 0.36)
+    );
+    const gap = clampNumber(availableHeight * 0.045, 24, 56);
+    const reservedTextHeight = clampNumber(availableHeight * 0.17, 104, 158);
+    const bottomSpace = clampNumber(availableHeight * 0.09, 56, 100);
+    const visualScaleByWidth = Math.min((availableWidth * 0.72) / baseWidth, 1.74);
+    const visualScaleByHeight = (availableHeight - contentTop - reservedTextHeight - gap - bottomSpace) / visualBaseHeight;
+    const visualScale = clampNumber(Math.min(visualScaleByWidth, visualScaleByHeight), 0.68, 1.74);
+    rightPanel.style.setProperty("--stage-bg-cover-scale", bgScale.toFixed(4));
+    rightPanel.style.setProperty("--stage-content-top", contentTop.toFixed(2) + "px");
+    rightPanel.style.setProperty("--stage-content-gap", gap.toFixed(2) + "px");
+    rightPanel.style.setProperty("--stage-visual-scale", visualScale.toFixed(4));
+    if (sliderTrack && sliderViewport) {
+      const x = -sliderViewport.getBoundingClientRect().width * activeIndex;
+      if (window.gsap) window.gsap.set(sliderTrack, { x });
+      else sliderTrack.style.transform = "translate3d(" + x + "px, 0, 0)";
+    }
+  };
+  fitSliderToPanel();
+  window.addEventListener("resize", fitSliderToPanel);
+  window.visualViewport?.addEventListener("resize", fitSliderToPanel);
+  new ResizeObserver(fitSliderToPanel).observe(rightPanel);
+
+  (function () {
+    "use strict";
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const q  = (root, sel) => root.querySelector(sel);
+    const qa = (root, sel) => gsap.utils.toArray(root.querySelectorAll(sel));
+
+    /* ============================================================== *
+     * FRAME 1 — "Signal to insight"
+     * ============================================================== */
+    function buildFrame1(root) {
+      const titleEl   = q(root, ".f1-title");
+      const cueEl     = q(root, ".f1-cue");
+      const card      = q(root, ".f1-card");
+      const microLbl  = q(root, ".f1-micro-label");
+      const metric    = q(root, ".f1-metric");
+      const julyBul   = q(root, ".f1-july-bullet");
+      const july      = q(root, ".f1-july");
+      const chartFill = q(root, ".f1-chart-fill");
+      const secPath   = q(root, ".f1-secondary-line path");
+      const mainPath  = q(root, ".f1-main-line path");
+      const iconHold  = q(root, ".f1-icon-holder");
+      const wand      = q(root, ".f1-wand");
+      const axes      = qa(root, ".f1-axis");
+      const g1        = [microLbl, metric, julyBul, july];
+
+      const mainLen = mainPath.getTotalLength();
+      const secLen  = secPath.getTotalLength();
+      mainPath.style.strokeDasharray = mainLen;
+      secPath.style.strokeDasharray  = secLen;
+
+      function quiet() {
+        gsap.set([titleEl, cueEl], { opacity: 0, filter: "blur(8px)" });
+        gsap.set(card, { opacity: 0, filter: "blur(10px)" });
+        gsap.set(g1, { opacity: 0, filter: "blur(6px)" });
+        gsap.set(chartFill, { opacity: 0, clipPath: "inset(0 100% 0 0)" });
+        gsap.set(axes, { opacity: 0, filter: "blur(4px)" });
+        gsap.set(secPath, { strokeDashoffset: secLen, opacity: 1 });
+        gsap.set(mainPath, { strokeDashoffset: mainLen, opacity: 1, filter: "drop-shadow(0 0 0px rgba(255,193,129,0))" });
+        gsap.set([iconHold, wand], { opacity: 0, filter: "blur(5px)" });
+        gsap.set(iconHold, { boxShadow: "0 0 0px rgba(255,193,129,0)" });
+      }
+
+      if (reduce) {
+        gsap.set([titleEl, cueEl, card, ...g1, axes, iconHold, wand], { opacity: 1, filter: "blur(0px)" });
+        gsap.set(chartFill, { opacity: 1, clipPath: "inset(0 0% 0 0)" });
+        gsap.set([secPath, mainPath], { strokeDashoffset: 0 });
+        return { tl: gsap.timeline(), quiet: () => {} };
+      }
+
+      quiet();
+      const tl = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 0.2, defaults: { ease: "power2.out" } });
+      tl.add(quiet, 0);
+      tl.to([titleEl, cueEl], { opacity: 1, filter: "blur(0px)", duration: 1.1 }, 0.15);
+      tl.to(card, { opacity: 1, filter: "blur(0px)", duration: 1.2 }, 0.5);
+      tl.to(g1, { opacity: 1, filter: "blur(0px)", duration: 0.9, stagger: 0.07 }, 1.05);
+      tl.to(chartFill, { opacity: 1, clipPath: "inset(0 0% 0 0)", duration: 1.1, ease: "power2.inOut" }, 1.5);
+      tl.to(axes, { opacity: 1, filter: "blur(0px)", duration: 0.8, stagger: 0.05 }, 1.65);
+      tl.to(secPath, { strokeDashoffset: 0, duration: 1.4, ease: "power1.inOut" }, 1.7);
+      tl.to(mainPath, { strokeDashoffset: 0, duration: 1.9, ease: "power1.inOut" }, 2.1);
+      tl.to(mainPath, { filter: "drop-shadow(0 0 6px rgba(255,193,129,0.55))", duration: 0.7 }, 3.6);
+      tl.to([iconHold, wand], { opacity: 1, filter: "blur(0px)", duration: 0.8 }, 3.95);
+      tl.to(iconHold, { boxShadow: "0 0 14px rgba(255,193,129,0.45)", duration: 0.55 }, 4.25)
+        .to(iconHold, { boxShadow: "0 0 0px rgba(255,193,129,0)", duration: 1.1, ease: "power2.inOut" }, 4.9);
+      tl.to({}, { duration: 1.4 }, 5.1);
+      const r = 6.5;
+      tl.to([titleEl, cueEl], { opacity: 0, filter: "blur(8px)", duration: 1.1, ease: "power2.inOut" }, r);
+      tl.to(g1, { opacity: 0, filter: "blur(6px)", duration: 1.0, ease: "power2.inOut" }, r);
+      tl.to(axes, { opacity: 0, filter: "blur(4px)", duration: 1.0, ease: "power2.inOut" }, r);
+      tl.to(chartFill, { opacity: 0, duration: 1.0, ease: "power2.inOut" }, r);
+      tl.to([iconHold, wand], { opacity: 0, filter: "blur(5px)", duration: 1.0, ease: "power2.inOut" }, r);
+      tl.to(mainPath, { filter: "drop-shadow(0 0 0px rgba(255,193,129,0))", duration: 1.0, ease: "power2.inOut" }, r);
+      tl.to([secPath, mainPath], { opacity: 0, duration: 1.0, ease: "power2.inOut" }, r + 0.15);
+      tl.to(card, { opacity: 0, filter: "blur(10px)", duration: 1.1, ease: "power2.inOut" }, r + 0.2);
+      return { tl, quiet };
+    }
+
+    /* ============================================================== *
+     * FRAME 2 — "Automate what works" : pattern becomes flow
+     * ============================================================== */
+    function buildFrame2(root) {
+      const titleEl  = q(root, ".f2-title");
+      const cueEl    = q(root, ".f2-cue");
+      const basePath = q(root, ".f2-basepath");
+      const drawPath = q(root, ".f2-drawpath");
+      const travel   = q(root, ".f2-travelpath");
+
+      const nodes = {
+        brand:    q(root, ".f2-node.brand"),
+        market:   q(root, ".f2-node.market"),
+        campaign: q(root, ".f2-node.campaign"),
+        analysis: q(root, ".f2-node.analysis"),
+      };
+      const cards = {
+        brand:    q(root, ".f2-card.brand"),
+        market:   q(root, ".f2-card.market"),
+        campaign: q(root, ".f2-card.campaign"),
+        analysis: q(root, ".f2-card.analysis"),
+      };
+      const brandPills = q(root, ".f2-brand-pills");
+      const brandBar   = q(root, ".f2-brand-bar");
+      const marketBars = qa(root, ".f2-market-bar");
+      const campBlock  = q(root, ".f2-campaign-block");
+      const analysisBars = q(root, ".f2-analysis-bars");
+
+      const allNodes = Object.values(nodes);
+      const allCards = Object.values(cards);
+
+      const drawLen = drawPath.getTotalLength();
+      drawPath.style.strokeDasharray = drawLen;
+      travel.style.strokeDasharray = "22 " + (drawLen + 40);
+
+      const WHITE_GLOW = "0 0 6px 1px rgba(255,255,255,0.42)";
+      const WARM_GLOW  = "0 0 13px 3px rgba(255,193,129,0.6)";
+
+      function quiet() {
+        gsap.set([titleEl, cueEl], { opacity: 0, filter: "blur(8px)" });
+        gsap.set(basePath, { opacity: 0 });
+        gsap.set(drawPath, { strokeDashoffset: drawLen, opacity: 1 });
+        gsap.set(travel, { strokeDashoffset: drawLen + 22, opacity: 0 });
+        gsap.set(allNodes, { opacity: 0, boxShadow: WHITE_GLOW });
+        gsap.set(allCards, { opacity: 0, filter: "blur(6px)" });
+        gsap.set([brandPills, brandBar], { clipPath: "inset(0 100% 0 0)" });
+        gsap.set(marketBars, { clipPath: "inset(0 100% 0 0)" });
+        gsap.set(campBlock, { opacity: 0 });
+        gsap.set(analysisBars, { clipPath: "inset(100% 0 0 0)" });
+      }
+
+      // Reveal a node (fade clear + one warm glow that settles back to white)
+      function nodeActivate(tl, node, at) {
+        tl.to(node, { opacity: 1, duration: 0.45, ease: "power2.out" }, at);
+        tl.to(node, { boxShadow: WARM_GLOW, duration: 0.4, ease: "power2.out" }, at);
+        tl.to(node, { boxShadow: WHITE_GLOW, duration: 1.0, ease: "power2.inOut" }, at + 0.45);
+      }
+      function cardClarify(tl, card, at) {
+        tl.to(card, { opacity: 1, filter: "blur(0px)", duration: 0.8, ease: "power2.out" }, at);
+      }
+
+      if (reduce) {
+        gsap.set([titleEl, cueEl, basePath, ...allNodes, ...allCards], { opacity: 1, filter: "blur(0px)" });
+        gsap.set(basePath, { opacity: 0.45 });
+        gsap.set(drawPath, { strokeDashoffset: 0 });
+        gsap.set([brandPills, brandBar, ...marketBars, analysisBars], { clipPath: "inset(0 0% 0 0)" });
+        gsap.set(analysisBars, { clipPath: "inset(0% 0 0 0)" });
+        gsap.set(campBlock, { opacity: 1 });
+        return { tl: gsap.timeline(), quiet: () => {} };
+      }
+
+      quiet();
+      const tl = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 0.2, defaults: { ease: "power2.out" } });
+      tl.add(quiet, 0);
+
+      // 1) title + cue together
+      tl.to([titleEl, cueEl], { opacity: 1, filter: "blur(0px)", duration: 1.1 }, 0.15);
+
+      // 2) faint underlying path appears
+      tl.to(basePath, { opacity: 0.5, duration: 0.9, ease: "power2.out" }, 0.6);
+
+      // 3) automation path draws left -> right (the main highlight)
+      const DRAW_AT = 1.4, DRAW_DUR = 2.4;
+      tl.to(drawPath, { strokeDashoffset: 0, duration: DRAW_DUR, ease: "power1.inOut" }, DRAW_AT);
+
+      // 4) nodes activate as the path reaches them; cards clarify just after
+      const order = [
+        { key: "brand",    p: 0.16 },
+        { key: "market",   p: 0.36 },
+        { key: "campaign", p: 0.66 },
+        { key: "analysis", p: 0.86 },
+      ];
+      order.forEach(({ key, p }) => {
+        const at = DRAW_AT + p * DRAW_DUR;
+        nodeActivate(tl, nodes[key], at);
+        cardClarify(tl, cards[key], at + 0.18);
+      });
+
+      // 4b) card internals — mask reveals timed to each card's clarity
+      const brandAt = DRAW_AT + 0.16 * DRAW_DUR + 0.18;
+      tl.to(brandPills, { clipPath: "inset(0 0% 0 0)", duration: 0.7, ease: "power2.out" }, brandAt + 0.1);
+      tl.to(brandBar,   { clipPath: "inset(0 0% 0 0)", duration: 0.7, ease: "power2.out" }, brandAt + 0.25);
+
+      const marketAt = DRAW_AT + 0.36 * DRAW_DUR + 0.18;
+      tl.to(marketBars, { clipPath: "inset(0 0% 0 0)", duration: 0.7, ease: "power2.out", stagger: 0.1 }, marketAt + 0.1);
+
+      const campAt = DRAW_AT + 0.66 * DRAW_DUR + 0.18;
+      tl.to(campBlock, { opacity: 1, duration: 0.8, ease: "power2.out" }, campAt + 0.1);
+
+      const analysisAt = DRAW_AT + 0.86 * DRAW_DUR + 0.18;
+      tl.to(analysisBars, { clipPath: "inset(0% 0 0 0)", duration: 0.8, ease: "power2.out" }, analysisAt + 0.1);
+
+      // 5) one subtle warm highlight travels the full path once
+      const travelAt = DRAW_AT + DRAW_DUR + 0.1;
+      tl.set(travel, { opacity: 0.85 }, travelAt);
+      tl.to(travel, { strokeDashoffset: -(40), duration: 1.5, ease: "power1.inOut" }, travelAt);
+      tl.to(travel, { opacity: 0, duration: 0.5, ease: "power2.out" }, travelAt + 1.25);
+
+      // hold
+      tl.to({}, { duration: 1.2 }, travelAt + 1.6);
+
+      // 6) soft reset back to quiet (no hard blink)
+      const r = travelAt + 2.7;
+      tl.to([titleEl, cueEl], { opacity: 0, filter: "blur(8px)", duration: 1.1, ease: "power2.inOut" }, r);
+      tl.to(allCards, { opacity: 0, filter: "blur(6px)", duration: 1.1, ease: "power2.inOut" }, r);
+      tl.to(allNodes, { opacity: 0, duration: 1.0, ease: "power2.inOut" }, r);
+      tl.to(drawPath, { opacity: 0, duration: 1.0, ease: "power2.inOut" }, r + 0.15);
+      tl.to(basePath, { opacity: 0, duration: 1.1, ease: "power2.inOut" }, r + 0.2);
+      return { tl, quiet };
+    }
+
+    /* ============================================================== *
+     * FRAME 3 — "Decide with clarity" : structure becomes clarity
+     * ============================================================== */
+    function buildFrame3(root) {
+      const titleEl = q(root, ".f3-title");
+      const cueEl   = q(root, ".f3-cue");
+      const grid    = q(root, ".f3-grid");
+      const dot     = q(root, ".f3-dot");
+      const sq = n => q(root, ".f3-c" + n);
+
+      const allSq = [sq(1), sq(2), sq(3), sq(4), sq(5), sq(6), sq(7)];
+      const inputSq = [sq(7), sq(2), sq(1)];
+      const structureSq = [sq(6), sq(5)];
+      const directionSq = [sq(3), sq(4)];
+      const inputLines = qa(root, ".f3-l6, .f3-l7, .f3-v2, .f3-v3");
+      const structureLines = qa(root, ".f3-l1, .f3-l2, .f3-l3, .f3-v1, .f3-v4, .f3-v6");
+      const decisionLines = qa(root, ".f3-l4, .f3-l5, .f3-v5");
+      const allLines = qa(root, ".f3-connector");
+
+      const WHITE_GLOW = "0 0 12px 2px rgba(255,255,255,0.42)";
+      const WARM_GLOW  = "0 0 20px 6px rgba(255,206,150,0.7)";
+
+      function quiet() {
+        gsap.set([titleEl, cueEl], { opacity: 0, filter: "blur(6px)" });
+        gsap.set(grid, { opacity: 0, filter: "blur(4px)" });
+        gsap.set(allSq, { opacity: 0, filter: "blur(7px)", scale: 0.985, transformOrigin: "50% 50%" });
+        gsap.set(allLines, { opacity: 0, scaleX: 0, scaleY: 1, filter: "blur(2px)", boxShadow: "0 0 8px rgba(255,206,150,0.14)" });
+        gsap.set(qa(root, ".f3-connector.v"), { scaleX: 1, scaleY: 0 });
+        gsap.set(dot, { opacity: 0, boxShadow: WHITE_GLOW });
+      }
+
+      if (reduce) {
+        gsap.set([titleEl, cueEl, ...allSq, ...allLines, dot], { opacity: 1, filter: "blur(0px)", scale: 1, scaleX: 1, scaleY: 1 });
+        gsap.set(grid, { opacity: 0.55, filter: "blur(0px)" });
+        return { tl: gsap.timeline(), quiet: () => {} };
+      }
+
+      quiet();
+      const tl = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 0.2, defaults: { ease: "power2.out" } });
+      tl.add(quiet, 0);
+
+      // title + cue together
+      tl.to([titleEl, cueEl], { opacity: 1, filter: "blur(0px)", duration: 1.1 }, 0.15);
+
+      // ambient information field
+      tl.to(grid, { opacity: 0.5, filter: "blur(0px)", duration: 1.0, ease: "sine.out" }, 0.5);
+
+      // information blocks clarify as logical groups, not as a mechanical list
+      tl.to(inputSq, { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.9, stagger: 0.08, ease: "sine.out" }, 1.05);
+      tl.to(structureSq, { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.95, stagger: 0.08, ease: "sine.out" }, 1.45);
+      tl.to(directionSq, { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.95, stagger: 0.08, ease: "sine.out" }, 1.78);
+
+      // relationship lines reveal after the blocks become legible
+      tl.to(inputLines, { opacity: 0.62, scaleX: 1, scaleY: 1, filter: "blur(0px)", duration: 0.48, stagger: 0.045, ease: "power2.out" }, 2.05);
+      tl.to(structureLines, { opacity: 0.72, scaleX: 1, scaleY: 1, filter: "blur(0px)", duration: 0.58, stagger: 0.045, ease: "power2.out" }, 2.35);
+      tl.to(decisionLines, {
+        opacity: 0.82,
+        scaleX: 1,
+        scaleY: 1,
+        filter: "blur(0px)",
+        boxShadow: "0 0 10px rgba(255,206,150,0.22)",
+        duration: 0.6,
+        stagger: 0.05,
+        ease: "power2.out"
+      }, 2.78);
+
+      const dotAt = 3.32;
+      tl.to(dot, { opacity: 1, duration: 0.6, ease: "power2.out" }, dotAt);
+      tl.to(dot, { boxShadow: WARM_GLOW, duration: 0.5, ease: "power2.out" }, dotAt + 0.1)
+        .to(dot, { boxShadow: WHITE_GLOW, duration: 1.2, ease: "power2.inOut" }, dotAt + 0.6);
+
+      // hold the complete, clear state
+      tl.to({}, { duration: 1.4 }, dotAt + 1.9);
+
+      // soft reset back to quiet (no hard blink)
+      const r = dotAt + 3.4;
+      tl.to(dot, { opacity: 0, duration: 0.9, ease: "power2.inOut" }, r);
+      tl.to(allLines, { opacity: 0, filter: "blur(2px)", duration: 0.85, ease: "power2.inOut" }, r + 0.05);
+      tl.to([titleEl, cueEl], { opacity: 0, filter: "blur(6px)", duration: 1.05, ease: "power2.inOut" }, r + 0.1);
+      tl.to(allSq, { opacity: 0, filter: "blur(7px)", scale: 0.985, duration: 1.05, ease: "power2.inOut", stagger: 0.035 }, r + 0.15);
+      tl.to(grid, { opacity: 0, filter: "blur(4px)", duration: 1.1, ease: "power2.inOut" }, r + 0.25);
+      return { tl, quiet };
+    }
+
+    /* ============================================================== *
+     * Slider wiring
+     * ============================================================== */
+    const slide1 = document.getElementById("slide1");
+    const slide2 = document.getElementById("slide2");
+    const slide3 = document.getElementById("slide3");
+    const track  = document.getElementById("track");
+    const dots   = gsap.utils.toArray(document.querySelectorAll(".dot"));
+    const copyTabs = gsap.utils.toArray(document.querySelectorAll(".copy-tab"));
+    const themeOptions = gsap.utils.toArray(document.querySelectorAll(".theme-option"));
+
+    const copyVariants = [
+      {
+        slide1: {
+          title: "Action to Growth",
+          cue: "Turn scattered signals into the next growth move"
+        },
+        slide2: {
+          title: "Automate what works",
+          cue: "Learn the pattern, then prepare the next step"
+        },
+        slide3: {
+          title: "Decide with clarity",
+          cue: "Frame insightful inputs into one smart direction"
+        }
+      },
+      {
+        slide1: {
+          title: "Grow with better decisions",
+          cue: "Use what you learn to make smarter choices for your business."
+        },
+        slide2: {
+          title: "Make marketing easier",
+          cue: "Help your team plan, create, and move faster."
+        },
+        slide3: {
+          title: "See what matters",
+          cue: "Show what matters, so the next step is clear."
+        }
+      },
+      {
+        slide1: {
+          title: "Turn signals into revenue growth",
+          cue: "Guide action toward scalable business growth."
+        },
+        slide2: {
+          title: "Automate creative marketing",
+          cue: "Make creative work easier to turn into marketing actions."
+        },
+        slide3: {
+          title: "Spot your next business opportunity",
+          cue: "Bring hidden gaps, shifts, and growth chances into view."
+        }
+      }
+    ];
+
+    function applyCopyVariant(variantIndex, replay = true) {
+      const copy = copyVariants[variantIndex];
+      q(slide1, ".f1-title").textContent = copy.slide1.title;
+      q(slide1, ".f1-cue").textContent = copy.slide1.cue;
+      q(slide2, ".f2-title").textContent = copy.slide2.title;
+      q(slide2, ".f2-cue").textContent = copy.slide2.cue;
+      q(slide3, ".f3-title").textContent = copy.slide3.title;
+      q(slide3, ".f3-cue").textContent = copy.slide3.cue;
+
+      copyTabs.forEach((tab, k) => {
+        const active = k === variantIndex;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+      });
+
+      requestAnimationFrame(fitSliderToPanel);
+      if (replay && frames[index]) frames[index].tl.restart();
+    }
+
+    function applyTheme(theme, replay = true) {
+      const isLight = theme === "light";
+      document.body.classList.toggle("theme-light", isLight);
+
+      themeOptions.forEach((option) => {
+        const active = option.dataset.theme === theme;
+        option.classList.toggle("active", active);
+        option.setAttribute("aria-selected", active ? "true" : "false");
+      });
+
+      if (replay && frames[index]) frames[index].tl.restart();
+    }
+
+    const frames = [ buildFrame2(slide2), buildFrame3(slide3), buildFrame1(slide1) ];
+    let index = 0;
+
+    function goTo(i) {
+      i = (i + frames.length) % frames.length;
+      if (i === index && track.dataset.init) return;
+      index = i;
+      track.dataset.init = "1";
+
+      const slideWidth = track.parentElement.getBoundingClientRect().width;
+      gsap.to(track, { x: -slideWidth * index, duration: 0.7, ease: "power3.inOut" });
+      dots.forEach((d, k) => d.classList.toggle("active", k === index));
+      requestAnimationFrame(fitSliderToPanel);
+
+      frames.forEach((f, k) => {
+        if (k === index) { f.tl.restart(); }
+        else { f.tl.pause(); f.quiet(); }
+      });
+    }
+
+    document.getElementById("navPrev").addEventListener("click", () => goTo(index - 1));
+    document.getElementById("navNext").addEventListener("click", () => goTo(index + 1));
+    dots.forEach((d) => d.addEventListener("click", () => goTo(+d.dataset.i)));
+    copyTabs.forEach((tab) => {
+      tab.addEventListener("click", () => applyCopyVariant(+tab.dataset.copyTab));
+    });
+    themeOptions.forEach((option) => {
+      option.addEventListener("click", () => applyTheme(option.dataset.theme));
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") goTo(index - 1);
+      if (e.key === "ArrowRight") goTo(index + 1);
+    });
+
+    // init: show slide 0 and play it; keep the others quiet
+    applyCopyVariant(2, false);
+    applyTheme("dark", false);
+    frames.forEach((f, k) => { if (k !== 0) f.quiet(); });
+    goTo(0);
+    const reviewMode = new URLSearchParams(window.location.search).get("review") === "1";
+    if (reviewMode) {
+      frames[index].tl.pause(5.15);
+    } else {
+      window.setInterval(() => goTo(index + 1), 8200);
+    }
+  })();
+
+
+  requestAnimationFrame(fitSliderToPanel);
+  window.setTimeout(fitSliderToPanel, 120);
+
+  const setAuthMode = (mode) => {
+    const isSignup = mode === "signup";
+    const isForgot = mode === "forgot";
+    leftPanel.dataset.authMode = isSignup ? "signup" : isForgot ? "forgot" : "login";
+    leftTitle.textContent = isSignup ? "Sign Up" : isForgot ? "Reset password" : "Welcome back";
+    authSubtitle.textContent = isSignup
+      ? "Engage with experts that know your business."
+      : "Enter the email you use with AtlasNova to reset your password.";
+    authSubtitle.hidden = !isSignup && !isForgot;
+    loginForm.hidden = isSignup || isForgot;
+    signupForm.hidden = !isSignup;
+    forgotForm.hidden = !isForgot;
+    resetEmailField.hidden = false;
+    resetConfirmation.hidden = true;
+    sendResetLink.hidden = false;
+    requestAnimationFrame(fitSliderToPanel);
+  };
+
+  document.getElementById("show-signup").addEventListener("click", (event) => {
+    event.preventDefault();
+    setAuthMode("signup");
+  });
+
+  document.getElementById("show-login").addEventListener("click", (event) => {
+    event.preventDefault();
+    setAuthMode("login");
+  });
+
+  document.getElementById("show-forgot").addEventListener("click", (event) => {
+    event.preventDefault();
+    setAuthMode("forgot");
+  });
+
+  document.getElementById("show-login-from-forgot").addEventListener("click", (event) => {
+    event.preventDefault();
+    setAuthMode("login");
+  });
+
+  document.querySelectorAll("[data-password-toggle]").forEach((toggle) => {
+    toggle.addEventListener("click", () => {
+      const input = document.getElementById(toggle.dataset.passwordToggle);
+      if (!input) return;
+      const isPassword = input.type === "password";
+      input.type = isPassword ? "text" : "password";
+      toggle.setAttribute("aria-label", isPassword ? "Hide password" : "Show password");
+    });
+  });
+
+  document.querySelectorAll(".auth-form").forEach((form) => {
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+    });
+  });
+
+  forgotForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    leftTitle.textContent = "Check your email";
+    authSubtitle.textContent = "If an account exists, reset instructions will be sent to your email.";
+    resetEmailField.hidden = true;
+    resetConfirmation.hidden = false;
+    sendResetLink.hidden = true;
+    requestAnimationFrame(fitSliderToPanel);
+  });
+</script>
+</body>
+</html>
